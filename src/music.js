@@ -1,0 +1,106 @@
+/* ---------- tea garden music: made on the spot with Web Audio, never the same twice ---------- */
+function Music(ac, seedless = Math.random){
+  const rnd = (a, b) => a + seedless()*(b - a), pick = a => a[Math.floor(seedless()*a.length)];
+  const hz = m => 440*Math.pow(2, (m - 69)/12), sr = ac.sampleRate;
+  const S = [50,52,55,57,59,62,64,67,69,71,74];               // D yo scale
+  const node = (n, o) => { for(const k in o){ if(n[k] instanceof AudioParam) n[k].value = o[k]; else n[k] = o[k]; } return n; };
+  const gain = (v, to) => { const g = node(ac.createGain(), { gain: v }); if(to) g.connect(to); return g; };
+  const out = gain(1, ac.destination);
+  // halls: a short one for the water, a long hazy one for the faint echo of the music
+  function hall(secs, decay, smooth, fadeIn){
+    const n = Math.floor(sr*secs), b = ac.createBuffer(2, n, sr), k = Math.max(1, Math.round(smooth*sr/44100));
+    for(let c = 0; c < 2; c++){ const d = b.getChannelData(c), raw = new Float32Array(n); let sum = 0, power = 0;
+      for(let i = 0; i < n; i++) raw[i] = (seedless()*2 - 1)*Math.exp(-i/sr*decay);
+      for(let i = 0; i < n; i++){ sum += raw[i] - (i >= k ? raw[i - k] : 0); d[i] = sum/k*(fadeIn ? Math.min(1, i/sr/fadeIn) : 1); power += d[i]*d[i]; }
+      for(let i = 0; i < n; i++) d[i] /= Math.sqrt(power); }
+    const v = ac.createConvolver(); v.normalize = false; v.buffer = b; return v;
+  }
+  const music = gain(1, out), water = gain(0.8, out);
+  const wet = hall(2.8, 2.4, 6); water.connect(gain(0.5, wet)); wet.connect(out);
+  const far = hall(7, 0.85, 14, 0.12), echo = gain(0.094, out);     // very faint, far away
+  music.connect(far); far.connect(gain(0.45, echo));
+  const tap = node(ac.createDelay(1), { delayTime: 0.83 }), soft = node(ac.createBiquadFilter(), { type: 'lowpass', frequency: 2200 });
+  music.connect(tap); tap.connect(soft); soft.connect(gain(0.6, tap)); soft.connect(gain(0.35, echo)); soft.connect(far);
+  const panned = (to, pan) => { if(!ac.createStereoPanner) return to; const p = node(ac.createStereoPanner(), { pan: pan*2 - 1 }); p.connect(to); return p; };
+
+  const strings = {};
+  function string(m){                                          // plucked string (Karplus-Strong), made once per note
+    if(strings[m]) return strings[m];
+    const p = Math.floor(sr/hz(m)), n = Math.floor(sr*6), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const raw = Array.from({ length: p }, () => seedless()*2 - 1), k = Math.max(2, Math.round(4*sr/44100));
+    const s = raw.map((_, i) => { let v = 0; for(let j = 0; j < k; j++) v += raw[(i + j) % p]; return v/k; });
+    for(let i = 0; i < n; i++){ const j = i % p; d[i] = s[j]; s[j] = 0.4985*0.9995*(s[j] + s[(j + 1) % p]); }
+    for(let i = 0; i < 200; i++) d[i] *= i/200;
+    for(let i = 0, f = sr >> 1; i < f; i++) d[n - 1 - i] *= i/f;
+    return strings[m] = b;
+  }
+  function pluck(m, t, g, pan){ const s = ac.createBufferSource(); s.buffer = string(m); s.connect(gain(g, panned(music, pan))); s.start(t); }
+
+  const wave = ac.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0.22, 0.08]));
+  const hiss = ac.createBuffer(1, sr*2, sr); { const d = hiss.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = seedless()*2 - 1; }
+  function flute(m, t, dur, g){                                // breathy bamboo flute, fading in and out
+    const f = hz(m), env = gain(0, panned(music, 0.65)), o = ac.createOscillator(), end = t + dur;
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(g, t + dur*0.4); env.gain.setValueAtTime(g, t + dur*0.55); env.gain.linearRampToValueAtTime(0, end);
+    o.setPeriodicWave(wave); o.frequency.setValueAtTime(f*0.975, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.4);
+    const vib = ac.createOscillator(), depth = gain(0, o.frequency); vib.frequency.value = 4.6;
+    depth.gain.setValueAtTime(0, t + 0.8); depth.gain.linearRampToValueAtTime(f*0.006, t + 2); vib.connect(depth);
+    const air = ac.createBufferSource(), band = node(ac.createBiquadFilter(), { type: 'bandpass', frequency: f*2, Q: 3 });
+    air.buffer = hiss; air.loop = true; air.connect(band); band.connect(gain(0.45, env));
+    o.connect(env); for(const s of [o, vib, air]){ s.start(t); s.stop(end + 0.05); }
+  }
+  function tone(to, t, f, peak, decay, rise, attack){          // one dying sine: drops and bells
+    const o = ac.createOscillator(), env = gain(0, to), dur = 6/decay;
+    o.frequency.setValueAtTime(f, t); if(rise) o.frequency.linearRampToValueAtTime(f*(1 + rise*0.5), t + 0.25);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + attack); env.gain.setTargetAtTime(0, t + attack, 1/decay);
+    o.connect(env); o.start(t); o.stop(t + dur + attack);
+  }
+  function bell(m, t){ const to = panned(music, rnd(0.3, 0.7)); for(const [r, a, d] of [[1, 1, 0.7], [2.76, 0.4, 1.4], [5.4, 0.15, 2.5]]) tone(to, t, hz(m)*r, 0.11*a, d, 0, 0.005); }
+  const drop = (t, f, g, decay, rise, pan) => tone(panned(water, pan), t, f, g, decay, rise, 0.003);
+
+  let nextPhrase, nextDrop, nextPlunk, sinceLong = 0, longAfter = 3;
+  function phrase(t){
+    let i = pick([3, 5, 5, 7, 8, 9]); const notes = [i], len = pick([2, 3, 3, 4, 4]);
+    while(notes.length < len){ i = Math.max(2, Math.min(10, i + pick([-2, -1, -1, 1, 1, 2]))); notes.push(i); }
+    if(len > 2) notes[len - 1] = [3, 5, 8, 10].reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a);   // come to rest on D or A
+    pluck(S[notes[0]] - 12, t, 0.5, 0.4);
+    let x = t + 0.05;
+    notes.forEach((n, k) => { if(k) x += 1.45 + rnd(-0.15, 0.3); pluck(S[n], x, 0.62, 0.3 + 0.08*k); });
+    // the rest before the strings return: usually 9-14 s, now and then up to 20
+    const long = ++sinceLong >= longAfter, rest = long ? rnd(16.5, 20) : rnd(9, 14);
+    if(long){ sinceLong = 0; longAfter = pick([3, 4, 4, 5, 6]);
+      const d = rnd(8, 10), at = x + rnd(4, 6); flute(pick([67, 69, 71]), at, d, 0.1);
+      if(seedless() < 0.4) flute(pick([62, 67, 69]), at + d - 3, 6, 0.07); }
+    else if(seedless() < 0.3) flute(pick([67, 69, 71, 74]), x + rnd(1, 3), rnd(5.5, 7), 0.09);
+    if(seedless() < 0.12) bell(pick([81, 86]), x + rest*rnd(0.5, 0.8));
+    return x + rest;
+  }
+  return {
+    out,
+    /** queue everything that begins before `until` */
+    schedule(until){
+      if(nextPhrase === undefined){ const t = ac.currentTime; nextPhrase = t + 1.5; nextDrop = t + 0.6; nextPlunk = t + rnd(9, 15); }
+      while(nextPhrase < until) nextPhrase = phrase(nextPhrase);
+      while(nextDrop < until){ drop(nextDrop, rnd(600, 1300), rnd(0.07, 0.13), rnd(30, 50), rnd(3, 6), rnd(0.25, 0.75));
+        if(seedless() < 0.2) drop(nextDrop + rnd(0.18, 0.3), rnd(800, 1500), 0.05, 45, 5, 0.5);
+        nextDrop += rnd(1.4, 3.8); }
+      while(nextPlunk < until){ drop(nextPlunk, rnd(320, 480), 0.12, 16, 2.2, rnd(0.25, 0.75)); nextPlunk += rnd(18, 30); }
+    }
+  };
+}
+
+{ // the little speaker button; sound starts only when asked
+  const button = document.getElementById('sound'), AC = window.AudioContext || window.webkitAudioContext;
+  let ac = null, tune = null, on = false, timer = 0, stopping = 0;
+  const feed = () => tune.schedule(ac.currentTime + 2.5);
+  function play(){ clearTimeout(stopping); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
+    const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(1, ac.currentTime + 0.8); }
+  function pause(){ clearInterval(timer); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
+    stopping = setTimeout(() => ac.suspend(), 600); }
+  if(!AC) button.hidden = true;
+  button.addEventListener('click', () => {
+    on = !on; button.setAttribute('aria-pressed', on);
+    if(on){ if(!ac){ ac = new AC(); tune = Music(ac); tune.out.gain.value = 0; } play(); } else pause();
+  });
+  document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); ac.suspend(); } else play(); });
+}
