@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.13, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.14, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -36,6 +36,6 @@ Bump the build label (`#build` in the template) with every build.
 The brief asked for a faithful flat copy with a round, rimmed pond. Later requests replaced that with the 3D pond and garden.
 
 ## Open
-- Not yet tested or timed on a real device. About 150k triangles in the tilted views; thin the trees first if it stutters.
+- Runs on iPhone; smoothness not yet reported. About 210k triangles in the tilted views; thin the trees first if it stutters.
 - Fins and tails can still brush between fish.
 - Sky Clock's slow drift and keep-awake were not carried over (undecided).
