@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.19, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.20, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -50,3 +50,6 @@ Landscape distortion on iPhone: the canvas is now re-checked against its on-scre
 
 ## 0.19 (public): tea garden music
 `src/music.js` (inlined by build.py at `/*MUSIC*/`), Web Audio only, randomized so it never repeats. Koto (Karplus-Strong), shakuhachi-style flute, rare bell, sparse water drops, very faint echo. No rushing water (Marco's wish). Rests between koto phrases 9-14 s, every 3-6 phrases 16.5-20 s with a flute fading in and out. Speaker button top right, off at start. Published at Marco's request.
+
+## 0.20 (test build, not public)
+Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Public is still 0.19.

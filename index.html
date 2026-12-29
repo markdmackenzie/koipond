@@ -23,7 +23,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.19 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.20 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1121,7 +1121,7 @@ function Music(ac, seedless = Math.random){
     for(let i = 0, f = sr >> 1; i < f; i++) d[n - 1 - i] *= i/f;
     return strings[m] = b;
   }
-  function pluck(m, t, g, pan){ const s = ac.createBufferSource(); s.buffer = string(m); s.connect(gain(g, panned(music, pan))); s.start(t); }
+  function pluck(m, t, g, pan, to = music){ const s = ac.createBufferSource(); s.buffer = string(m); s.connect(gain(g, panned(to, pan))); s.start(t); }
 
   const wave = ac.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0.22, 0.08]));
   const hiss = ac.createBuffer(1, sr*2, sr); { const d = hiss.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = seedless()*2 - 1; }
@@ -1145,6 +1145,23 @@ function Music(ac, seedless = Math.random){
   function bell(m, t){ const to = panned(music, rnd(0.3, 0.7)); for(const [r, a, d] of [[1, 1, 0.7], [2.76, 0.4, 1.4], [5.4, 0.15, 2.5]]) tone(to, t, hz(m)*r, 0.11*a, d, 0, 0.005); }
   const drop = (t, f, g, decay, rise, pan) => tone(panned(water, pan), t, f, g, decay, rise, 0.003);
 
+  // feeding: a light rippling koto figure that swells while there is food and ebbs away after
+  const swell = gain(0, music);
+  let fed = false, nextRipple = 0, step = 0, level = 0, levelAt = 0;
+  function stir(on, now = ac.currentTime){
+    if(on !== fed){ fed = on; swell.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.6 : 1.8);
+      if(on){ if(level < 0.2){ step = 0; nextRipple = now + 0.1; flute(pick([69, 71]), now + 0.6, 6, 0.08); } } }
+    level += ((fed ? 1 : 0) - level)*(1 - Math.exp(-Math.max(0, now - levelAt)/(fed ? 0.6 : 1.8))); levelAt = now;
+    if(!fed && level < 0.08) return;
+    if(nextRipple < now) nextRipple = now;
+    while(nextRipple < now + 0.45){
+      const up = [5,7,8,10,8,9,7,8,5,7,6,8], i = up[step % up.length];
+      pluck(S[i], nextRipple, rnd(0.2, 0.3), 0.5 + 0.25*Math.sin(step*0.7), swell);
+      if(step % 8 === 0) pluck(S[0], nextRipple, 0.3, 0.45, swell);
+      if(seedless() < 0.3) drop(nextRipple + rnd(0.05, 0.3), rnd(700, 1600), 0.06*level, rnd(35, 55), rnd(3, 7), rnd(0.2, 0.8));
+      step++; nextRipple += (fed ? 0.36 : 0.36 + 0.4*(1 - level)) + rnd(-0.02, 0.04);    // slows as it settles
+    }
+  }
   let nextPhrase, nextDrop, nextPlunk, sinceLong = 0, longAfter = 3;
   function phrase(t){
     let i = pick([3, 5, 5, 7, 8, 9]); const notes = [i], len = pick([2, 3, 3, 4, 4]);
@@ -1163,7 +1180,7 @@ function Music(ac, seedless = Math.random){
     return x + rest;
   }
   return {
-    out,
+    out, stir,
     /** queue everything that begins before `until` */
     schedule(until){
       if(nextPhrase === undefined){ const t = ac.currentTime; nextPhrase = t + 1.5; nextDrop = t + 0.6; nextPlunk = t + rnd(9, 15); }
@@ -1178,18 +1195,19 @@ function Music(ac, seedless = Math.random){
 
 { // the little speaker button; sound starts only when asked
   const button = document.getElementById('sound'), AC = window.AudioContext || window.webkitAudioContext;
-  let ac = null, tune = null, on = false, timer = 0, stopping = 0;
+  let ac = null, tune = null, on = false, timer = 0, stirring = 0, stopping = 0;
   const feed = () => tune.schedule(ac.currentTime + 2.5);
   function play(){ clearTimeout(stopping); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
+    clearInterval(stirring); stirring = setInterval(() => tune.stir(!!(Pond._food || []).length), 150);
     const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(1, ac.currentTime + 0.8); }
-  function pause(){ clearInterval(timer); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
+  function pause(){ clearInterval(timer); clearInterval(stirring); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
     stopping = setTimeout(() => ac.suspend(), 600); }
   if(!AC) button.hidden = true;
   button.addEventListener('click', () => {
     on = !on; button.setAttribute('aria-pressed', on);
     if(on){ if(!ac){ ac = new AC(); tune = Music(ac); tune.out.gain.value = 0; } play(); } else pause();
   });
-  document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); ac.suspend(); } else play(); });
+  document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); clearInterval(stirring); ac.suspend(); } else play(); });
 }
 
 </script>
