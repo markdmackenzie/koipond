@@ -39,5 +39,5 @@ The brief asked for a faithful flat copy with a round, rimmed pond. Later reques
 - Runs on iPhone; smoothness not yet reported. About 210k triangles in the tilted views; thin the trees first if it stutters.
 - Tree geometry looks sharp and rudimentary; Mark wants it softened (next).
 - Fins and tails can still brush between fish.
-- GitHub Pages not yet enabled (repo is private); intended URL https://markdmackenzie.github.io/koipond/
+- Public at https://markdmackenzie.github.io/koipond/ (GitHub Pages, main, root; repo is public). Pushing `index.html` to main publishes it: keep new builds on the private test link until Mark says to publish.
 - Sky Clock's slow drift and keep-awake were not carried over (undecided).
