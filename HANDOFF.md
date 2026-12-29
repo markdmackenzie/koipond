@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.15, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.16, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -37,7 +37,7 @@ The brief asked for a faithful flat copy with a round, rimmed pond. Later reques
 
 ## Open
 - Runs on iPhone; smoothness not yet reported. About 210k triangles in the tilted views; thin the trees first if it stutters.
-- Tree geometry looks sharp and rudimentary; Mark wants it softened (next).
+- Trees softened with leaf sprays (`LEAF_VS`/`LEAF_FS`, `spray()`); Mark approved them. 0.16 is public.
 - Fins and tails can still brush between fish.
 - Public at https://markdmackenzie.github.io/koipond/ (GitHub Pages, main, root; repo is public). Pushing `index.html` to main publishes it: keep new builds on the private test link until Mark says to publish.
 - Sky Clock's slow drift and keep-awake were not carried over (undecided).
