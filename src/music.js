@@ -131,20 +131,28 @@ function Music(ac, seedless = Math.random){
   const feed = () => tune.schedule(ac.currentTime + 2.5);
   // iPhone: a page's sound is muted by the Ring/Silent switch unless it says it is meant to be heard, like a music player
   const session = type => { if(navigator.audioSession) try{ navigator.audioSession.type = type; }catch(e){} };
-  function play(){ clearTimeout(stopping); session('playback'); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
+  // ...and for iPhones where saying so is not enough: a silent sound looping in an ordinary <audio> player
+  // moves the whole page over to the media channel, which the switch leaves alone. It must start from the tap itself.
+  let hush = null;
+  function silence(){ const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), word = (at, w) => { for(let i = 0; i < 4; i++) b[at + i] = w.charCodeAt(i); };
+    word(0, 'RIFF'); v.setUint32(4, 36 + n, true); word(8, 'WAVE'); word(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); word(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+    const a = document.createElement('audio'); a.src = 'data:audio/wav;base64,' + btoa(String.fromCharCode.apply(null, b)); a.loop = true; a.setAttribute('playsinline', ''); a.setAttribute('x-webkit-airplay', 'deny'); return a; }
+  function play(){ clearTimeout(stopping); session('playback'); if(!hush) hush = silence(); const p = hush.play(); if(p) p.catch(() => {}); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
     clearInterval(stirring); stirring = setInterval(() => tune.stir(!!(Pond._food || []).length), 150);
     const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(1, ac.currentTime + 0.8); }
   function pause(){ clearInterval(timer); clearInterval(stirring); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
-    stopping = setTimeout(() => { ac.suspend(); session('auto'); }, 600); }
+    stopping = setTimeout(() => { ac.suspend(); hush.pause(); session('auto'); }, 600); }
   // hear the fish thrashing (not their gulps), at the moment the water is drawn, and each frog going in
   const thrown = Pond.splash, heard = () => on && tune && !document.hidden, across = x => Math.max(0.15, Math.min(0.85, 0.5 + x/(HW*2.4)));
   Pond.splash = function(x, y, dir, at, power, thrash){ thrown.apply(this, arguments);
     if(thrash && heard()) tune.splash(ac.currentTime + Math.max(0, at - performance.now()/1000), power, across(x)); };
   Pond.plop = x => { if(heard()) tune.plop(across(x)); };
+  Pond.hop = x => { if(heard()) tune.splash(ac.currentTime, 0.5, across(x)); };      // a little splash as a frog leaves the water for its pad
   if(!AC) button.hidden = true;
   button.addEventListener('click', () => {
     on = !on; button.setAttribute('aria-pressed', on);
     if(on){ if(!ac){ ac = new AC(); tune = Music(ac); tune.out.gain.value = 0; } play(); } else pause();
   });
-  document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); clearInterval(stirring); ac.suspend(); } else play(); });
+  document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); clearInterval(stirring); ac.suspend(); hush.pause(); } else play(); });
 }

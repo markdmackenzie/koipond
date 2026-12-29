@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.21, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.22, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -37,13 +37,13 @@ The brief asked for a faithful flat copy with a round, rimmed pond. Later reques
 
 ## Open
 - Runs on iPhone; smoothness not yet reported. About 210k triangles in the tilted views; thin the trees first if it stutters.
-- Trees softened with leaf sprays (`LEAF_VS`/`LEAF_FS`, `spray()`); Mark approved them. 0.20 is public.
+- Trees softened with leaf sprays (`LEAF_VS`/`LEAF_FS`, `spray()`); Mark approved them. 0.22 is public.
 - Fins and tails can still brush between fish.
 - Public at https://markdmackenzie.github.io/koipond/ (GitHub Pages, main, root; repo is public). Pushing `index.html` to main publishes it: keep new builds on the private test link until Mark says to publish.
 - Sky Clock's slow drift and keep-awake were not carried over (undecided).
 
 ## Icon
-0.17 adds a favicon and Home Screen icon (gold and white koi, whole body; approved by Marco), inlined as data URIs in the head of `src/template.html`. Source SVG: `icon/favicon.svg`. 0.20 is public.
+0.17 adds a favicon and Home Screen icon (gold and white koi, whole body; approved by Marco), inlined as data URIs in the head of `src/template.html`. Source SVG: `icon/favicon.svg`. 0.22 is public.
 
 ## 0.18 (public)
 Landscape distortion on iPhone: the canvas is now re-checked against its on-screen size every frame (`fit()`), not only on `resize`. Published at Marco's request.
@@ -54,5 +54,5 @@ Landscape distortion on iPhone: the canvas is now re-checked against its on-scre
 ## 0.20 (public)
 Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Published at Marco's request.
 
-## 0.21 (test build, not public)
-Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th argument of `Pond.splash`, set in sim.js), not for gulps (Marco's wish; a gulp smack might come later). `plop()` when a frog jumps in. Sets `navigator.audioSession.type = 'playback'` while sound is on, so the iPhone silent switch does not mute it (Marco heard nothing on the phone speaker; cause inferred, awaiting his check). Public is still 0.20.
+## 0.21-0.22 (0.22 is public)
+Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th argument of `Pond.splash`, set in sim.js), not for gulps (Marco's wish; a gulp smack might come later). `plop()` when a frog jumps in. Sets `navigator.audioSession.type = 'playback'` while sound is on, so the iPhone silent switch does not mute it (on its own this did not work on Marco's iPhone via the test link). 0.22 also loops a silent `<audio>` element while sound is on; awaiting Marco's check. 0.22 also adds `Pond.hop`: a small splash as a frog jumps up to its pad. Published at Marco's request.
