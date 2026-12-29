@@ -37,13 +37,13 @@ The brief asked for a faithful flat copy with a round, rimmed pond. Later reques
 
 ## Open
 - Runs on iPhone; smoothness not yet reported. About 210k triangles in the tilted views; thin the trees first if it stutters.
-- Trees softened with leaf sprays (`LEAF_VS`/`LEAF_FS`, `spray()`); Mark approved them. 0.19 is public.
+- Trees softened with leaf sprays (`LEAF_VS`/`LEAF_FS`, `spray()`); Mark approved them. 0.20 is public.
 - Fins and tails can still brush between fish.
 - Public at https://markdmackenzie.github.io/koipond/ (GitHub Pages, main, root; repo is public). Pushing `index.html` to main publishes it: keep new builds on the private test link until Mark says to publish.
 - Sky Clock's slow drift and keep-awake were not carried over (undecided).
 
 ## Icon
-0.17 adds a favicon and Home Screen icon (gold and white koi, whole body; approved by Marco), inlined as data URIs in the head of `src/template.html`. Source SVG: `icon/favicon.svg`. 0.19 is public.
+0.17 adds a favicon and Home Screen icon (gold and white koi, whole body; approved by Marco), inlined as data URIs in the head of `src/template.html`. Source SVG: `icon/favicon.svg`. 0.20 is public.
 
 ## 0.18 (public)
 Landscape distortion on iPhone: the canvas is now re-checked against its on-screen size every frame (`fit()`), not only on `resize`. Published at Marco's request.
@@ -51,5 +51,5 @@ Landscape distortion on iPhone: the canvas is now re-checked against its on-scre
 ## 0.19 (public): tea garden music
 `src/music.js` (inlined by build.py at `/*MUSIC*/`), Web Audio only, randomized so it never repeats. Koto (Karplus-Strong), shakuhachi-style flute, rare bell, sparse water drops, very faint echo. No rushing water (Marco's wish). Rests between koto phrases 9-14 s, every 3-6 phrases 16.5-20 s with a flute fading in and out. Speaker button top right, off at start. Published at Marco's request.
 
-## 0.20 (test build, not public)
-Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Public is still 0.19.
+## 0.20 (public)
+Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Published at Marco's request.
