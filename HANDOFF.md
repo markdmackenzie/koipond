@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.17, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.18, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -44,3 +44,6 @@ The brief asked for a faithful flat copy with a round, rimmed pond. Later reques
 
 ## Icon
 0.17 adds a favicon and Home Screen icon (gold and white koi, whole body; approved by Marco), inlined as data URIs in the head of `src/template.html`. Source SVG: `icon/favicon.svg`. 0.17 is public.
+
+## 0.18 (test build, not public)
+Landscape distortion on iPhone: the canvas is now re-checked against its on-screen size every frame (`fit()`), not only on `resize`. Awaiting Marco's check on device. Public is still 0.17.

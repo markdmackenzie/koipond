@@ -19,7 +19,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.17 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.18 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -929,11 +929,14 @@ function size(){
 let timer = 0, raf = 0;
 function frame(){
   raf = 0; const t0 = performance.now(); let busy = false;
+  fit();
   try{ busy = render(); }catch(e){ console.error(e); }
   // 60 a second while the camera moves, 30 at feeding time, 20 when calm
   if(elev !== want || drag) raf = requestAnimationFrame(frame);
   else timer = setTimeout(()=>{ raf = requestAnimationFrame(frame); }, Math.max(0, 1000/(busy ? 30 : 20) - (performance.now() - t0) - 8));
 }
+// iOS can send 'resize' before a rotated page has its new shape, so check the canvas itself
+function fit(){ if(gl && (canvas.clientWidth !== W || canvas.clientHeight !== H || Math.min(2, window.devicePixelRatio || 1) !== dpr)) size(); }
 function kick(){ clearTimeout(timer); if(raf) cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
 let drag = null;
 canvas.addEventListener('pointerdown', e => { if(e.button > 0 || drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: want, moved: false }; canvas.setPointerCapture(e.pointerId); });
@@ -945,7 +948,7 @@ const lift = (e, tap) => { if(!drag || e.pointerId !== drag.id) return;
   drag = null; kick(); };
 canvas.addEventListener('pointerup', e => lift(e, true)); canvas.addEventListener('pointercancel', e => lift(e, false));
 canvas.addEventListener('wheel', e => { e.preventDefault(); want = Math.max(30, Math.min(90, want - e.deltaY*0.08)); kick(); }, { passive:false });
-addEventListener('resize', ()=>{ if(!gl) return; size(); kick(); });
+addEventListener('resize', ()=>{ if(!gl) return; fit(); kick(); });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && gl) kick(); });
 if(gl){ canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>{ setup(); kick(); });
   setup(); size(); kick(); }
