@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.22, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.23, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -56,3 +56,6 @@ Music rises while there is food in the water: `stir()` in `src/music.js` adds a 
 
 ## 0.21-0.22 (0.22 is public)
 Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th argument of `Pond.splash`, set in sim.js), not for gulps (Marco's wish; a gulp smack might come later). `plop()` when a frog jumps in. Sets `navigator.audioSession.type = 'playback'` while sound is on, so the iPhone silent switch does not mute it (on its own this did not work on Marco's iPhone via the test link). 0.22 also loops a silent `<audio>` element while sound is on; awaiting Marco's check. 0.22 also adds `Pond.hop`: a small splash as a frog jumps up to its pad. Published at Marco's request.
+
+## 0.23 (test build, not public)
+Two music styles in `STYLES` (`src/music.js`), one picked at random per page load and named after the build label: traditional tuning (hirajoshi, notes by chance) and shaped melody (yo scale, call-and-answer phrases). Both use the improved koto (pick attack, body resonance, bends, tremolo). Marco may want a music menu later. Public is still 0.22.

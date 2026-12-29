@@ -23,7 +23,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.22 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.23 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1086,13 +1086,21 @@ if(gl){ canvas.addEventListener('webglcontextlost', e => e.preventDefault()); ca
 else document.getElementById('hint').textContent = 'This browser can’t draw 3D (WebGL is off).';
 setTimeout(()=>{ for(const id of ['build', 'hint']) if(gl) document.getElementById(id).style.opacity = 0; }, 6000);
 /* ---------- tea garden music: made on the spot with Web Audio, never the same twice ---------- */
-function Music(ac, seedless = Math.random){
+// The styles on offer (a menu may come later). `flute` holds the notes the flute may play in each place.
+const STYLES = {
+  traditional: { name: 'traditional tuning', scale: [50,52,53,57,58,62,64,65,69,70,74], flute: [[65,69,70], [62,65,69], [65,69,70,74]], rest: [9, 14] },     // D hirajoshi
+  melody: { name: 'shaped melody', scale: [50,52,55,57,59,62,64,67,69,71,74], flute: [[67,69,71], [62,67,69], [67,69,71,74]], rest: [8, 11],          // D yo
+    // question and answer, as places in the scale
+    tunes: [[[5,7,8,7], [8,7,6,5]], [[8,9,10,8], [7,8,6,5]], [[3,5,6,7], [8,6,7,5]], [[10,9,8], [9,7,8]], [[7,8,7,5], [6,5,3]],
+      [[5,6,8], [7,6,5]], [[8,7,8,10], [9,8,7,5]], [[3,6,5,7], [8,7,5]], [[9,10,9,7], [8,6,5]], [[5,8,7,6], [7,5,3]], [[7,9,8], [6,7,5]], [[10,8,7,8], [7,6,8]]] }
+};
+function Music(ac, style = STYLES.melody, seedless = Math.random){
   const rnd = (a, b) => a + seedless()*(b - a), pick = a => a[Math.floor(seedless()*a.length)];
   const hz = m => 440*Math.pow(2, (m - 69)/12), sr = ac.sampleRate;
-  const S = [50,52,55,57,59,62,64,67,69,71,74];               // D yo scale
+  const S = style.scale;
   const node = (n, o) => { for(const k in o){ if(n[k] instanceof AudioParam) n[k].value = o[k]; else n[k] = o[k]; } return n; };
   const gain = (v, to) => { const g = node(ac.createGain(), { gain: v }); if(to) g.connect(to); return g; };
-  const out = gain(1, ac.destination);
+  const out = gain(1, gain(0.85, ac.destination));
   // halls: a short one for the water, a long hazy one for the faint echo of the music
   function hall(secs, decay, smooth, fadeIn){
     const n = Math.floor(sr*secs), b = ac.createBuffer(2, n, sr), k = Math.max(1, Math.round(smooth*sr/44100));
@@ -1111,17 +1119,27 @@ function Music(ac, seedless = Math.random){
   const panned = (to, pan) => { if(!ac.createStereoPanner) return to; const p = node(ac.createStereoPanner(), { pan: pan*2 - 1 }); p.connect(to); return p; };
 
   const strings = {};
-  function string(m){                                          // plucked string (Karplus-Strong), made once per note
+  const body = gain(1, music);
+  { const eq = [[220, 1.2, 4], [520, 2, 3], [2600, 0.9, 5]].map(([f, q, g]) => node(ac.createBiquadFilter(), { type: 'peaking', frequency: f, Q: q, gain: g }));
+    eq[0].connect(eq[1]); eq[1].connect(eq[2]); eq[2].connect(body); body.input = eq[0]; }
+  function string(m){
     if(strings[m]) return strings[m];
-    const p = Math.floor(sr/hz(m)), n = Math.floor(sr*6), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
-    const raw = Array.from({ length: p }, () => seedless()*2 - 1), k = Math.max(2, Math.round(4*sr/44100));
-    const s = raw.map((_, i) => { let v = 0; for(let j = 0; j < k; j++) v += raw[(i + j) % p]; return v/k; });
-    for(let i = 0; i < n; i++){ const j = i % p; d[i] = s[j]; s[j] = 0.4985*0.9995*(s[j] + s[(j + 1) % p]); }
-    for(let i = 0; i < 200; i++) d[i] *= i/200;
+    const P = sr/hz(m), p = Math.floor(P - 0.3), fr = P - p + 0.2, c = (1 - fr)/(1 + fr), n = Math.floor(sr*6), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const raw = Array.from({ length: p }, () => seedless()*2 - 1), at = Math.max(1, Math.round(p*0.13));     // plucked near the bridge
+    const s = raw.map((v, i) => v - raw[(i + p - at) % p]), loss = Math.pow(0.001, 1/(hz(m)*(m < 58 ? 6 : 4.5)));
+    let x1 = 0, y1 = 0;
+    for(let i = 0; i < n; i++){ const j = i % p, v = s[j]; d[i] = v*0.55;
+      const low = (0.8*v + 0.2*s[(j + 1) % p])*loss, y = c*low + x1 - c*y1; x1 = low; y1 = y; s[j] = y; }   // all-pass keeps it in tune
+    for(let i = 0; i < 40; i++) d[i] *= i/40;
+    for(let i = 0, k = Math.floor(sr*0.012); i < k; i++) d[i] += (seedless()*2 - 1)*0.35*Math.exp(-i/k*5);     // the finger pick
     for(let i = 0, f = sr >> 1; i < f; i++) d[n - 1 - i] *= i/f;
     return strings[m] = b;
   }
-  function pluck(m, t, g, pan, to = music){ const s = ac.createBufferSource(); s.buffer = string(m); s.connect(gain(g, panned(to, pan))); s.start(t); }
+  function pluck(m, t, g, pan, to = body, bend = 0){
+    const s = ac.createBufferSource(); s.buffer = string(m); s.connect(gain(g, panned(to.input || to, pan)));
+    if(bend){ const r = Math.pow(2, Math.abs(bend)/12), a = bend > 0 ? 1 : r, z = bend > 0 ? r : 1;
+      s.playbackRate.setValueAtTime(a, t); s.playbackRate.setValueAtTime(a, t + 0.35); s.playbackRate.linearRampToValueAtTime(z, t + 0.65); }
+    s.start(t); }
 
   const wave = ac.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0.22, 0.08]));
   const hiss = ac.createBuffer(1, sr*2, sr); { const d = hiss.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = seedless()*2 - 1; }
@@ -1150,7 +1168,7 @@ function Music(ac, seedless = Math.random){
   let fed = false, nextRipple = 0, step = 0, level = 0, levelAt = 0;
   function stir(on, now = ac.currentTime){
     if(on !== fed){ fed = on; swell.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.6 : 1.8);
-      if(on){ if(level < 0.2){ step = 0; nextRipple = now + 0.1; flute(pick([69, 71]), now + 0.6, 6, 0.08); } } }
+      if(on){ if(level < 0.2){ step = 0; nextRipple = now + 0.1; flute(pick(style.flute[0].slice(1)), now + 0.6, 6, 0.08); } } }
     level += ((fed ? 1 : 0) - level)*(1 - Math.exp(-Math.max(0, now - levelAt)/(fed ? 0.6 : 1.8))); levelAt = now;
     if(!fed && level < 0.08) return;
     if(nextRipple < now) nextRipple = now;
@@ -1181,20 +1199,33 @@ function Music(ac, seedless = Math.random){
     tone(to, t + 0.03, f, 0.24, 14, 9, 0.012);
     for(const [d, a] of [[0.22, 0.03], [0.34, 0.018]]) tone(to, t + d + rnd(0, 0.05), rnd(800, 1400), a, 55, 5, 0.003);
   }
+  let theme = null, told = 0, last = null;
   let nextPhrase, nextDrop, nextPlunk, sinceLong = 0, longAfter = 3;
   function phrase(t){
-    let i = pick([3, 5, 5, 7, 8, 9]); const notes = [i], len = pick([2, 3, 3, 4, 4]);
-    while(notes.length < len){ i = Math.max(2, Math.min(10, i + pick([-2, -1, -1, 1, 1, 2]))); notes.push(i); }
-    if(len > 2) notes[len - 1] = [3, 5, 8, 10].reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a);   // come to rest on D or A
+    let notes;
+    if(style.tunes){                                          // written phrases that answer each other
+      if(!theme){ let next; do next = pick(style.tunes); while(next === last); theme = last = next; told = 0; }
+      notes = theme[told % 2].slice();
+      if(told >= 2 && seedless() < 0.6) notes.splice(1, 0, Math.min(10, notes[0] + 1));      // the second time round, a little ornament
+      if(++told === 4) theme = null;
+    } else {                                                  // notes by chance, a step or two at a time
+      let i = pick([3, 5, 5, 7, 8, 9]); const n = pick([2, 3, 3, 4, 4]); notes = [i];
+      while(notes.length < n){ i = Math.max(2, Math.min(10, i + pick([-2, -1, -1, 1, 1, 2]))); notes.push(i); }
+      if(n > 2) notes[n - 1] = [3, 5, 8, 10].reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a);   // come to rest on D or A
+    }
+    const len = notes.length;
     pluck(S[notes[0]] - 12, t, 0.5, 0.4);
     let x = t + 0.05;
-    notes.forEach((n, k) => { if(k) x += 1.45 + rnd(-0.15, 0.3); pluck(S[n], x, 0.62, 0.3 + 0.08*k); });
+    notes.forEach((n, k) => { if(k) x += 1.45 + rnd(-0.15, 0.3);
+      if(k === notes.length - 1 && seedless() < 0.45){ for(let r = 0, w = 0; r < 9; r++){ pluck(S[n], x + w, 0.22 + 0.2*Math.sin(Math.PI*r/9), 0.55); w += 0.13 - r*0.005; } }      // tremolo
+      else pluck(S[n], x, 0.55, 0.3 + 0.08*k, body, k && seedless() < 0.4 ? (seedless() < 0.6 ? 2 : -2) : 0);      // a pressed string: the note bends
+    });
     // the rest before the strings return: usually 9-14 s, now and then up to 20
-    const long = ++sinceLong >= longAfter, rest = long ? rnd(16.5, 20) : rnd(9, 14);
+    const long = ++sinceLong >= longAfter, rest = long ? rnd(16.5, 20) : rnd(...style.rest);
     if(long){ sinceLong = 0; longAfter = pick([3, 4, 4, 5, 6]);
-      const d = rnd(8, 10), at = x + rnd(4, 6); flute(pick([67, 69, 71]), at, d, 0.1);
-      if(seedless() < 0.4) flute(pick([62, 67, 69]), at + d - 3, 6, 0.07); }
-    else if(seedless() < 0.3) flute(pick([67, 69, 71, 74]), x + rnd(1, 3), rnd(5.5, 7), 0.09);
+      const d = rnd(8, 10), at = x + rnd(4, 6); flute(pick(style.flute[0]), at, d, 0.1);
+      if(seedless() < 0.4) flute(pick(style.flute[1]), at + d - 3, 6, 0.07); }
+    else if(seedless() < 0.3) flute(pick(style.flute[2]), x + rnd(1, 3), rnd(5.5, 7), 0.09);
     if(seedless() < 0.12) bell(pick([81, 86]), x + rest*rnd(0.5, 0.8));
     return x + rest;
   }
@@ -1214,6 +1245,8 @@ function Music(ac, seedless = Math.random){
 
 { // the little speaker button; sound starts only when asked
   const button = document.getElementById('sound'), AC = window.AudioContext || window.webkitAudioContext;
+  const style = Math.random() < 0.5 ? STYLES.traditional : STYLES.melody;      // one or the other, each time the page loads
+  document.getElementById('build').textContent += ' · ' + style.name;
   let ac = null, tune = null, on = false, timer = 0, stirring = 0, stopping = 0;
   const feed = () => tune.schedule(ac.currentTime + 2.5);
   // iPhone: a page's sound is muted by the Ring/Silent switch unless it says it is meant to be heard, like a music player
@@ -1239,7 +1272,7 @@ function Music(ac, seedless = Math.random){
   if(!AC) button.hidden = true;
   button.addEventListener('click', () => {
     on = !on; button.setAttribute('aria-pressed', on);
-    if(on){ if(!ac){ ac = new AC(); tune = Music(ac); tune.out.gain.value = 0; } play(); } else pause();
+    if(on){ if(!ac){ ac = new AC(); tune = Music(ac, style); tune.out.gain.value = 0; } play(); } else pause();
   });
   document.addEventListener('visibilitychange', () => { if(!ac || !on) return; if(document.hidden){ clearInterval(timer); clearInterval(stirring); ac.suspend(); hush.pause(); } else play(); });
 }
