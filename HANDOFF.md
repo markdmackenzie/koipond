@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.20, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.21, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -53,3 +53,6 @@ Landscape distortion on iPhone: the canvas is now re-checked against its on-scre
 
 ## 0.20 (public)
 Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Published at Marco's request.
+
+## 0.21 (test build, not public)
+Gentle splash sounds: `splash()` in `src/music.js`, triggered by wrapping `Pond.splash`, so each sound matches a fish gulping or flicking its tail. Public is still 0.20.
