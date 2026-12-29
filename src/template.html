@@ -569,7 +569,7 @@ function frogsLive(t, dt){
     } else if(f.state === 'jump'){ busy = true;
       const u = Math.min(1, (t - f.since)/0.55);
       f.pos = mix3(f.from, f.land, u); f.pos[1] += Math.sin(u*Math.PI)*16; f.legs = Math.min(1, u*3); f.pitch = 0.75 - u*1.4;
-      if(u >= 1){ f.state = 'go'; f.since = t; f.pad = null; ringAt(f.pos[0], f.pos[2], t, 1.2); Pond.splash(f.pos[0], f.pos[2], f.yaw, t, 0.7);
+      if(u >= 1){ f.state = 'go'; f.since = t; f.pad = null; ringAt(f.pos[0], f.pos[2], t, 1.2); Pond.splash(f.pos[0], f.pos[2], f.yaw, t, 0.7); if(Pond.plop) Pond.plop(f.pos[0]);
         f.dive = Math.random() < 0.5; f.goal = f.dive ? [f.pos[0] + Math.cos(f.yaw)*60, f.pos[2] + Math.sin(f.yaw)*60] : offEdge(f.pos[2] + between(-50, 50)); }
     } else if(f.state === 'go'){ busy = true;
       paddle(f, f.goal[0], f.goal[1], f.dive ? -85 : -4, dt);

@@ -75,7 +75,7 @@ function Music(ac, seedless = Math.random){
       step++; nextRipple += (fed ? 0.36 : 0.36 + 0.4*(1 - level)) + rnd(-0.02, 0.04);    // slows as it settles
     }
   }
-  // a fish breaking the surface: a soft slap of water, a low plop and a few drops falling back
+  // a thrashing tail: a soft slap of water, a low thud and a few drops falling back
   let lastSplash = -1;
   function splash(at, power, pan){
     const t = Math.max(ac.currentTime, at); if(Math.abs(t - lastSplash) < 0.1) return; lastSplash = t;
@@ -86,6 +86,13 @@ function Music(ac, seedless = Math.random){
     n.connect(band); band.connect(env); n.start(t, rnd(0, 1.2)); n.stop(t + len*2.5);
     tone(to, t + 0.02, rnd(240, 420), 0.09*power, 22, 2.5, 0.006);
     for(let i = Math.round(rnd(1, 2 + 3*power)); i > 0; i--) tone(to, t + rnd(0.08, 0.4), rnd(900, 2200), rnd(0.015, 0.035)*power, rnd(45, 70), rnd(3, 7), 0.003);
+  }
+  // a frog going in: one round, gentle plop, the bubble closing over it, two drops after
+  function plop(pan){
+    const t = ac.currentTime + 0.02, to = panned(water, pan), f = rnd(170, 230);
+    tone(to, t, f*1.5, 0.08, 40, 0, 0.004);
+    tone(to, t + 0.03, f, 0.24, 14, 9, 0.012);
+    for(const [d, a] of [[0.22, 0.03], [0.34, 0.018]]) tone(to, t + d + rnd(0, 0.05), rnd(800, 1400), a, 55, 5, 0.003);
   }
   let nextPhrase, nextDrop, nextPlunk, sinceLong = 0, longAfter = 3;
   function phrase(t){
@@ -105,7 +112,7 @@ function Music(ac, seedless = Math.random){
     return x + rest;
   }
   return {
-    out, stir, splash,
+    out, stir, splash, plop,
     /** queue everything that begins before `until` */
     schedule(until){
       if(nextPhrase === undefined){ const t = ac.currentTime; nextPhrase = t + 1.5; nextDrop = t + 0.6; nextPlunk = t + rnd(9, 15); }
@@ -127,10 +134,11 @@ function Music(ac, seedless = Math.random){
     const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(1, ac.currentTime + 0.8); }
   function pause(){ clearInterval(timer); clearInterval(stirring); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
     stopping = setTimeout(() => ac.suspend(), 600); }
-  // hear each splash the fish make, at the moment it is drawn
-  const thrown = Pond.splash;
-  Pond.splash = function(x, y, dir, at, power){ thrown.apply(this, arguments);
-    if(on && tune && !document.hidden) tune.splash(ac.currentTime + Math.max(0, at - performance.now()/1000), power, Math.max(0.15, Math.min(0.85, 0.5 + x/(HW*2.4)))); };
+  // hear the fish thrashing (not their gulps), at the moment the water is drawn, and each frog going in
+  const thrown = Pond.splash, heard = () => on && tune && !document.hidden, across = x => Math.max(0.15, Math.min(0.85, 0.5 + x/(HW*2.4)));
+  Pond.splash = function(x, y, dir, at, power, thrash){ thrown.apply(this, arguments);
+    if(thrash && heard()) tune.splash(ac.currentTime + Math.max(0, at - performance.now()/1000), power, across(x)); };
+  Pond.plop = x => { if(heard()) tune.plop(across(x)); };
   if(!AC) button.hidden = true;
   button.addEventListener('click', () => {
     on = !on; button.setAttribute('aria-pressed', on);

@@ -55,4 +55,4 @@ Landscape distortion on iPhone: the canvas is now re-checked against its on-scre
 Music rises while there is food in the water: `stir()` in `src/music.js` adds a light rippling koto figure, a flute swell and a few extra drops, then slows and fades. Published at Marco's request.
 
 ## 0.21 (test build, not public)
-Gentle splash sounds: `splash()` in `src/music.js`, triggered by wrapping `Pond.splash`, so each sound matches a fish gulping or flicking its tail. Public is still 0.20.
+Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th argument of `Pond.splash`, set in sim.js), not for gulps (Marco's wish; a gulp smack might come later). `plop()` when a frog jumps in. Public is still 0.20.

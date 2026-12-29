@@ -59,7 +59,7 @@
         if(s.up > 0.55 && (mine.length || chew < 1.2) && now > (s.cool || 0) && (small || now - (this._last_splash || 0) > 0.28) && (onset || now > (s.next || 0))){
           const side = turn > 0 ? -1 : turn < 0 ? 1 : Math.random() < 0.5 ? 1 : -1, q = s.p[N - 2], r = s.p[N - 5];
           s.flick = now; s.side = side; s.cool = now + 0.9; s.next = now + 1.2 + Math.random()*1.8; if(!small) this._last_splash = now;
-          this.splash(q[0] + o.x, q[1] + o.z, Math.atan2(q[1] - r[1], q[0] - r[0]) + side*Math.PI/2, now + 0.1, small ? 0.4 : 0.75 + Math.random()*0.35); }      // (a little one only spatters)
+          this.splash(q[0] + o.x, q[1] + o.z, Math.atan2(q[1] - r[1], q[0] - r[0]) + side*Math.PI/2, now + 0.1, small ? 0.4 : 0.75 + Math.random()*0.35, true); }      // (a little one only spatters)
         const chain = s.p, e = s.w*s.w*(3 - 2*s.w);
         return { up: s.up, gape: s.gape, path: d => { const u = d/ds, j = Math.max(0, Math.min(N - 1, Math.floor(u))), f = u - j, m = chain[j], n = chain[j + 1];
           let px = m[0] + (n[0] - m[0])*f, py = m[1] + (n[1] - m[1])*f;
