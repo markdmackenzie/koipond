@@ -1216,11 +1216,13 @@ function Music(ac, seedless = Math.random){
   const button = document.getElementById('sound'), AC = window.AudioContext || window.webkitAudioContext;
   let ac = null, tune = null, on = false, timer = 0, stirring = 0, stopping = 0;
   const feed = () => tune.schedule(ac.currentTime + 2.5);
-  function play(){ clearTimeout(stopping); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
+  // iPhone: a page's sound is muted by the Ring/Silent switch unless it says it is meant to be heard, like a music player
+  const session = type => { if(navigator.audioSession) try{ navigator.audioSession.type = type; }catch(e){} };
+  function play(){ clearTimeout(stopping); session('playback'); ac.resume(); clearInterval(timer); feed(); timer = setInterval(feed, 500);
     clearInterval(stirring); stirring = setInterval(() => tune.stir(!!(Pond._food || []).length), 150);
     const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(1, ac.currentTime + 0.8); }
   function pause(){ clearInterval(timer); clearInterval(stirring); const g = tune.out.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + 0.5);
-    stopping = setTimeout(() => ac.suspend(), 600); }
+    stopping = setTimeout(() => { ac.suspend(); session('auto'); }, 600); }
   // hear the fish thrashing (not their gulps), at the moment the water is drawn, and each frog going in
   const thrown = Pond.splash, heard = () => on && tune && !document.hidden, across = x => Math.max(0.15, Math.min(0.85, 0.5 + x/(HW*2.4)));
   Pond.splash = function(x, y, dir, at, power, thrash){ thrown.apply(this, arguments);
