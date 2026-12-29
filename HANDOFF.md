@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.12, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.13, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -27,7 +27,7 @@ Bump the build label (`#build` in the template) with every build.
 
 ## What's in it
 - 18 koi at varied depths; they surface to feed, then disperse. `apart()` keeps them out of each other and the lily stems; `VIEW` keeps them in the overhead view.
-- Lily pads, flowers and stems; two frogs; visiting dragonflies.
+- Lily pads, flowers and stems (stems fade out a short way below the leaf, sooner in tilted views); two frogs; visiting dragonflies.
 - Overhead is all water. Tilting toward 30 degrees widens the lens, lifts the gaze and pulls back (`camera()`) to show the shore, garden, trees, horizon and sun (`buildScene()`, `BACK_FS`).
 - One fixed daytime look. No shadows (removed on request; lighting may be revisited).
 - Frame rate: up to 60 while dragging or tilting, 30 while busy, 20 when calm.

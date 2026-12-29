@@ -17,7 +17,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.12 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.13 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -250,7 +250,7 @@ function setup(){
   body = program(`attribute vec3 p, n; attribute vec2 t; uniform mat4 vp; uniform vec4 move; varying vec3 P, N; varying vec2 T;
      void main(){ float c = cos(move.w), s = sin(move.w); mat3 turn = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
        P = turn*p + move.xyz; N = turn*n; T = t; gl_Position = vp*vec4(P, 1.0); }`,
-    `uniform sampler2D skin, caustic; uniform vec3 tint, eye; uniform float time, alpha, gloss, dry; ${POND_GLSL} varying vec3 P, N; varying vec2 T; ${WATER}
+    `uniform sampler2D skin, caustic; uniform vec3 tint, eye; uniform float time, alpha, gloss, dry, sink; ${POND_GLSL} varying vec3 P, N; varying vec2 T; ${WATER}
      void main(){
        if(P.y < 0.0 && eye.y > 0.0){ vec3 q = eye + (P - eye)*(eye.y/(eye.y - P.y)); if(pondR(q.xz) > 1.0) discard; }
        vec4 c = texture2D(skin, T); vec3 n = normalize(N), v = normalize(eye - P), L = normalize(vec3(-0.45, 0.82, -0.3));
@@ -262,7 +262,8 @@ function setup(){
        rgb += vec3(0.45,0.66,0.82)*pow(1.0 - max(dot(n, v), 0.0), 3.0)*0.38;
        float deep = 1.0 - exp(-max(-P.y, 0.0)*0.022);
        rgb = mix(rgb, water(v.y), deep*0.9);
-       gl_FragColor = vec4(rgb, c.a*alpha);
+       float fade = sink > 0.0 ? 1.0 - smoothstep(0.0, sink, -P.y) : 1.0;      // stems are lost in the murk
+       gl_FragColor = vec4(rgb, c.a*alpha*fade);
      }`, ['p', 'n', 't']);
   lid = program(`attribute vec2 p; uniform mat4 vp; uniform float size; varying vec2 w; void main(){ w = p*size; gl_Position = vp*vec4(w.x, 0.0, w.y, 1.0); }`,
     `uniform sampler2D caustic, marks; uniform vec2 half_; uniform float time; varying vec2 w; ${WATER} ${POND_GLSL}
@@ -416,11 +417,13 @@ function place(data, pos, yaw, pitch, size){
 const ROOT_Y = -105;
 function stemPoint(p, u, t){
   const a = [p.at[0], p.at[1] - 0.4, p.at[2]], c = [p.at[0]*0.85 + p.root[0]*0.15 + Math.sin(t*0.4 + p.ph)*2.2, -52, p.at[2]*0.85 + p.root[1]*0.15 + Math.cos(t*0.33 + p.ph)*2.2], b = [p.root[0], ROOT_Y, p.root[1]], v = 1 - u;
-  return [0, 1, 2].map(i => a[i]*v*v + c[i]*2*u*v + b[i]*u*u);
+  const q = [0, 1, 2].map(i => a[i]*v*v + c[i]*2*u*v + b[i]*u*u), bow = Math.min(1, u*5)*(1 - u);
+  q[0] += Math.sin(u*11 + p.ph*2)*4.5*bow; q[2] += Math.cos(u*9 + p.ph*3)*4.5*bow;
+  return q;
 }
 function stemMesh(t){
   const out = [];
-  for(const p of PADS){ const pts = [], rr = []; for(let i = 0; i <= 12; i++){ pts.push(stemPoint(p, i/12, t)); rr.push(0.45 + i/12*0.4); } tube(out, pts, rr, 5); }
+  for(const p of PADS){ const pts = [], rr = []; for(let i = 0; i <= 14; i++){ const u = i/14*0.6; pts.push(stemPoint(p, u, t)); rr.push(0.45 + u*0.4); } tube(out, pts, rr, 5); }
   return out;
 }
 
@@ -798,10 +801,11 @@ function render(){
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.caustic);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   for(const m of meshes){ draw(m.solid, tex.skin[m.n], [1, 1, 1], 1, 0.42); draw(m.eyes, tex.white, [0.05, 0.06, 0.08], 1, 1.1); draw(m.lips, tex.white, [0.86, 0.6, 0.5], 1, 0.3); }
-  draw(stemMesh(t), tex.white, [0.36, 0.44, 0.17], 1, 0.15);
   for(const m of frogs) if(m.y < 0) drawFrog(m);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of meshes.slice().sort((a, b) => b.depth - a.depth)) draw(m.thin, tex.fin, m.fin, 0.55, 0.12);
+  // the lily stems show just beneath their leaves and soon vanish; sooner from low down, where less can be seen into the water
+  gl.uniform1f(body.u.sink, 48 - 26*cam.low); draw(stemMesh(t), tex.white, [0.30, 0.40, 0.18], 0.85 - 0.25*cam.low, 0.05); gl.uniform1f(body.u.sink, 0);
   surfaceMarks(t);
   gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   use(lid); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
