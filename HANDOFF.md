@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
-Current: **build 0.36, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34-0.36 are test builds).
+Current: **build 0.37, 2026-12-29** (shown on screen for a few seconds at start).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34-0.37 are test builds).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -99,3 +99,7 @@ Both 2026-12-29 to-dos. 45 koi (a second set of cousins spliced in before TOP). 
 
 ## 0.36 (test build, not public)
 Up to six food piles at once (was a 90-flake cap, which held only about one and a half piles of 45-koi feeding).
+
+## 0.37 (test build, not public)
+A dense fringe of pads round the bank (`edgePads`), outside the overhead window; static, baked into one mesh per texture, so no simulation cost.
+Also `edgePlants`: cattails, irises (purple and yellow) and soft rush growing from the shallows, lower on the near side.

@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.36 · 2026-12-29</div>
+<div class="note" id="build">build 0.37 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -530,6 +530,7 @@ const CLOCK_PAD = 21.6;    // the clock's leaf (the biggest of the others is 13)
 function seeded(s){ return () => (s = s*16807 % 2147483647)/2147483647; }
 function plantPads(){
   for(const p of PADS) for(const part of p.parts) if(part.buf) gl.deleteBuffer(part.buf);
+  if(edge){ for(const part of edge.parts) gl.deleteBuffer(part.buf); edge = null; }
   PADS = []; const rnd = seeded(8243), pick = (a, b) => a + rnd()*(b - a);
   const area = 4*POOL.w*POOL.h, cover = area*0.12;      // the share of the koi's water under leaves
   let used = 0, group = 0;
@@ -564,9 +565,9 @@ function replant(){
     if(pad){ f.pad = pad; if(f.state === 'up'){ f.state = 'come'; f.since = t; } }      // a sitter moves straight across
     else { f.state = 'away'; f.until = t + 5; } }
 }
-function padMesh(p){
+function padMesh(p, coarse, raw){
   const leaf = [], rnd = seeded(31 + Math.floor(p.ph*1000)), gap = p.clock ? 0.07 : 0.2;   // the clock keeps a narrow notch, so the hands stay over leaf
-  grid(leaf, 36, 4, (a, b) => { const th = gap + a*(Math.PI*2 - 2*gap), wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b;
+  grid(leaf, coarse ? 20 : 36, coarse ? 2 : 4, (a, b) => { const th = gap + a*(Math.PI*2 - 2*gap), wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b;
     const x = Math.cos(th)*b*wave, z = Math.sin(th)*b*wave, curl = Math.pow(b, 5)*(0.5 + 0.5*Math.sin(th*2 + p.ph));
     return [x*p.r, curl*p.r*0.09, z*p.r, -x*0.18*curl, 1, -z*0.18*curl, 0.5 + x*0.48, 0.5 + z*0.48]; });
   const parts = [{ data: leaf, tex: 'pad' + p.tex, tint: [1, 1, 1], gloss: 0.22, leaf: true }];
@@ -574,14 +575,15 @@ function padMesh(p){
     const petals = [], heart = [], R = Math.max(6, p.r*0.74), fx = -p.r*0.28, fz = p.r*0.12, fy = 0.9;
     for(const [count, len, up, turn] of [[11, 1, 0.22, 0], [9, 0.86, 0.6, 0.3], [7, 0.66, 1.0, 0.1], [5, 0.46, 1.3, 0.5]])
       for(let i = 0; i < count; i++){ const th = (i + turn)/count*Math.PI*2 + (rnd() - 0.5)*0.15, e = up + (rnd() - 0.5)*0.12, L = R*len, c = Math.cos(th), s = Math.sin(th);
-        grid(petals, 6, 4, (a, b) => { const w = Math.sin(Math.PI*Math.pow(a, 0.8)*0.96 + 0.04)*L*0.2, side = (b - 0.5)*2, bend = e + a*0.45;
+        grid(petals, coarse ? 3 : 6, coarse ? 2 : 4, (a, b) => { const w = Math.sin(Math.PI*Math.pow(a, 0.8)*0.96 + 0.04)*L*0.2, side = (b - 0.5)*2, bend = e + a*0.45;
           const out = L*(a*Math.cos(e) + 0.02), y = fy + L*a*Math.sin(bend)*0.9 + side*side*w*0.55, lat = side*w;
           const nr = unit([-c*Math.sin(bend) + s*side*0.7, Math.cos(bend), -s*Math.sin(bend) - c*side*0.7]);
           return [fx + c*out - s*lat, y, fz + s*out + c*lat, ...nr, b, a]; }); }
     for(let i = 0; i < 16; i++){ const th = i*2.4, d = R*0.17*Math.sqrt((i + 0.5)/16), c = [fx + Math.cos(th)*d, fy + R*0.3 + rnd()*R*0.05, fz + Math.sin(th)*d];
-      grid(heart, 6, 4, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, q = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)]; return [...add(c, q, R*0.055), ...q, 0.5, 0.5]; }); }
+      grid(heart, coarse ? 5 : 6, coarse ? 3 : 4, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, q = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)]; return [...add(c, q, R*0.055), ...q, 0.5, 0.5]; }); }
     parts.push({ data: petals, tex: p.flower ? 'petalPink' : 'petalWhite', tint: [1, 1, 1], gloss: 0.12 }, { data: heart, tex: 'white', tint: [1, 0.76, 0.16], gloss: 0.2 });
   }
+  if(raw) return parts;
   return parts.map(q => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q.data), gl.STATIC_DRAW);
     return { buf, count: q.data.length/8, tex: q.tex, tint: q.tint, gloss: q.gloss, leaf: q.leaf }; });
 }
@@ -640,6 +642,63 @@ function floatPads(list, t, dt){
 function posePads(t){
   for(const p of PADS) p.at = [p.hx + p.x + Math.sin(t*0.21 + p.ph)*0.9, PAD_Y + p.lift + Math.sin(t*0.9 + p.ph*3)*0.16 + Math.sin(t*7 + p.ph)*(p.wob || 0)*0.45, p.hz + p.z + Math.cos(t*0.17 + p.ph*2)*0.9, p.rot + (p.clock ? 0 : Math.sin(t*0.13 + p.ph)*0.13 + (p.turn || 0))];      // the clock's notch stays at 12
 }
+/* ---------- the leaves round the bank: a dense fringe that only shows once the view comes down ----------
+   They lie outside the overhead window and never move, so they are all baked into one mesh for each texture. */
+let edge = null;
+function edgePads(){
+  const rnd = seeded(5171), pick = (a, b) => a + rnd()*(b - a), list = [];
+  const az = (overheadDistance() - PAD_Y)*Math.tan(FOV/2), ax = az*W/H, want = Math.round((PA + PB)*0.62);
+  for(let tries = 0; list.length < want && tries < 9000; tries++){
+    const a = pick(0, Math.PI*2), r = rnd() < 0.3 ? pick(8.5, 12) : pick(4.5, 8.5), [x, z] = rim(a, pick(0.74, 0.985) - r/Math.min(PA, PB)*0.8);
+    if(Math.sin(a*5 + 1) + Math.sin(a*11 + 2)*0.7 < -0.75 && rnd() < 0.85) continue;      // thinner stretches, so it isn't a hedge
+    if(Math.abs(x) < ax + r + 4 && Math.abs(z) < az + r + 4) continue;
+    if(list.some(p => Math.hypot(p.hx - x, p.hz - z) < (p.r + r)*0.86) || PADS.some(p => Math.hypot(p.hx - x, p.hz - z) < (p.r + r)*0.9)) continue;
+    list.push({ hx: x, hz: z, r, rot: rnd()*Math.PI*2, ph: rnd()*9, lift: rnd()*0.5, tex: Math.floor(rnd()*3), flower: r > 6.5 && rnd() < 0.2 ? (rnd() < 0.5 ? 0 : 1) : null });
+  }
+  const bins = {};
+  for(const p of list) for(const q of padMesh(p, true, true)){
+    const bin = bins[q.tex] || (bins[q.tex] = { data: [], tex: q.tex, tint: q.tint, gloss: q.gloss });
+    const c = Math.cos(p.rot), n = Math.sin(p.rot), d = q.data;
+    for(let i = 0; i < d.length; i += 8) bin.data.push(c*d[i] - n*d[i+2] + p.hx, d[i+1] + PAD_Y + p.lift, n*d[i] + c*d[i+2] + p.hz,
+      c*d[i+3] - n*d[i+5], d[i+4], n*d[i+3] + c*d[i+5], d[i+6], d[i+7]);
+  }
+  return { count: list.length, parts: Object.values(bins).map(b => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.data), gl.STATIC_DRAW);
+    return { buf, count: b.data.length/8, tex: b.tex, tint: b.tint, gloss: b.gloss }; }) };
+}
+/** what grows up out of the shallows round the bank: stands of cattail, iris in flower and soft rush. Lower on the
+    near side, so as not to stand in the way of the view. Baked once, like the fringe of pads. */
+function edgePlants(){
+  const rnd = seeded(6067), pick = (a, b) => a + rnd()*(b - a), bins = {};
+  const bin = tint => bins[tint] || (bins[tint] = []);
+  // a long leaf or petal from a to its tip, bowing outward by 'arch' and tapering to a point
+  const blade = (tint, a, lean, th, len, wide, arch) => { const c = Math.cos(th), n = Math.sin(th);
+    grid(bin(tint), 5, 1, (u, v) => { const out = lean*len*u + arch*len*u*u, y = len*(u - arch*0.55*u*u*u), half = wide*(1 - Math.pow(u, 2.2))*(v - 0.5);
+      return [a[0] + c*out - n*half, a[1] + y, a[2] + n*out + c*half, ...unit([c*0.6, 0.7, n*0.6]), u, v]; }); };
+  const GREENS = ['#4f7a2a', '#628f33', '#3f6b2c'];
+  const clumps = Math.round((PA + PB)/13);
+  for(let i = 0; i < clumps; i++){
+    const a = (i + pick(-0.3, 0.3))/clumps*Math.PI*2, [x, z] = rim(a, pick(0.9, 0.965)), near = z > PB*0.35 ? 0.55 : 1;
+    const kind = rnd() < 0.42 ? 'cattail' : rnd() < 0.55 ? 'iris' : 'rush', green = GREENS[Math.floor(rnd()*3)], spread = pick(4, 9);
+    const at = () => [x + pick(-spread, spread), -3, z + pick(-spread, spread)];
+    if(kind === 'cattail'){
+      for(let j = 0; j < 14; j++) blade(green, at(), pick(0.02, 0.14), pick(0, 7), pick(18, 34)*near, pick(1.1, 1.8), pick(0.05, 0.28));
+      for(let j = 0; j < 5; j++){ const b = at(), h = pick(24, 36)*near, lx = pick(-2, 2), lz = pick(-2, 2), P = u => [b[0] + lx*u, b[1] + h*u, b[2] + lz*u];
+        tube(bin('#6f8a3a'), [P(0), P(0.5), P(1)], [0.45, 0.38, 0.3], 4);
+        tube(bin('#6b4424'), [P(0.70), P(0.72), P(0.88), P(0.90)], [0.4, 1.25, 1.25, 0.4], 6); }
+    } else if(kind === 'iris'){
+      for(let j = 0; j < 18; j++) blade(green, at(), pick(0.05, 0.22), pick(0, 7), pick(11, 20)*near, pick(1.4, 2.3), pick(0.05, 0.2));
+      const colour = rnd() < 0.65 ? '#7458c4' : '#f0cf3a';
+      for(let j = 0; j < 4; j++){ const b = at(), h = pick(15, 23)*near, top = [b[0], b[1] + h, b[2]], turn = pick(0, 7);
+        tube(bin('#557f30'), [b, top], [0.4, 0.3], 4);
+        for(let k = 0; k < 3; k++){ blade(colour, top, 0.75, turn + k*2.094, 4.6, 3.4, 0.55); blade(colour, top, 0.12, turn + k*2.094 + 1.047, 4, 2.2, 0.12); }      // falls and standards
+        blade('#ffe680', top, 0.45, turn, 2.4, 1.2, 0.2); }
+    } else {
+      for(let j = 0; j < 34; j++) blade(green, at(), pick(0.04, 0.3), pick(0, 7), pick(10, 22)*near, pick(0.6, 0.95), pick(0.08, 0.42));
+    }
+  }
+  return Object.entries(bins).map(([tint, data]) => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    return { buf, count: data.length/8, tex: 'white', tint: rgb(tint), gloss: 0.08 }; });
+}
 function drawPads(){
   for(const p of PADS) if(p.gen !== padGen){ p.parts = padMesh(p); p.gen = padGen; }
   const one = (part, at, tint, alpha, gloss) => { gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
@@ -650,6 +709,7 @@ function drawPads(){
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
   gl.disable(gl.BLEND); gl.depthMask(true);
   for(const p of PADS) for(const part of p.parts) one(part, p.at, part.tint, 1, part.gloss);
+  if(elev < 89.5){ if(!edge){ edge = edgePads(); edge.parts.push(...edgePlants()); } for(const part of edge.parts) one(part, [0, 0, 0, 0], part.tint, 1, part.gloss); }
   gl.uniform4f(body.u.move, 0, 0, 0, 0); gl.uniform1f(body.u.dry, 0); gl.enable(gl.BLEND);
 }
 /* ---------- solid shapes for the stems, frogs and dragonflies ---------- */
