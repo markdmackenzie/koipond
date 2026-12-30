@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.50, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.48** (0.34-0.37, 0.38-0.41, 0.42-0.47, then 0.48).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.50** (0.34-0.37, 0.38-0.41, 0.42-0.47, 0.48, then 0.49-0.50).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -138,8 +138,8 @@ Fixed: the spine's `fwd` pointed toward the tail, so paired, dorsal and tail-tip
 ## 0.48 (published)
 One burst in eight is a long chase of 5-10 s: the leader is steered between points in view (`waypoint`, the `flee` branch in sim.js) in spurts and glides, with a second koi after it.
 
-## 0.49 (test build, not public)
+## 0.49 (published with 0.50)
 Update check as in Sky Clock (Marco's request, wanted at least during development, may be removed later; the one exception to "no network calls"): `version.json` is written by `build.py` and MUST be committed with every publish. 5 s after the opening or a return, and every 10 min, an open pond on another build asks Update / Later.
 
-## 0.50 (test build, not public)
+## 0.50 (published with 0.50)
 After an update (stored `koipond.lastBuild` differs) an UPDATED card with only OK shows 2 s after the opening. Marco does not want Sky Clock's What's new / Full history path for now; keep `changes.json` current in case.
