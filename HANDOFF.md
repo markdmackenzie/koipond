@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.41, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.37** (0.34-0.37 published together).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.41** (0.34-0.37, then 0.38-0.41, each published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -91,10 +91,10 @@ Sun clock rim a bit stronger (0.38 alpha). A dragonfly on a bloom stays 5s to 2m
 ## 0.33 (public)
 Dragonfly flight made more lifelike (`wing`, `newLeg`): pivot while hovering, then a brief surge; some short hops slip sideways; longer flights often curve; irregular hover jitter replaces the regular bob.
 
-## 0.34 (test build, not public): speed
+## 0.34 (published with 0.41): speed
 Koi meshes are indexed and fins sampled once per point (JS per frame about a third of before on a headless test); steady refresh-locked pacing (60 fps when anything moves quickly, else 30); at most ~2.6 million canvas pixels (only large tablets and screens are affected); splash texture 1100px. Awaiting Marco's check on iPad.
 
-## 0.35 (test build, not public): a window onto a bigger pond
+## 0.35 (published with 0.41): a window onto a bigger pond
 Both 2026-12-29 to-dos. 45 koi (a second set of cousins spliced in before TOP). The koi's water (`POOL`) is larger than the overhead window, with long loops, so fish leave the screen and return; the pond itself is PA/PB = 2.2x/1.7x the window. A tap brings only the 22 nearest. Fish off screen are not meshed and small ones are meshed coarser (`seen`, `fine`). Passing fish jostle the pads (`jostle`; limits on travel and turn are in `floatPads`/`jostle`). Headless JS per frame: 0.33 ~34ms, 0.34 ~10ms, 0.35 ~15ms. Awaiting Marco's check on iPad and laptop.
 
 ## 0.36 (published with 0.37)
@@ -104,14 +104,14 @@ Up to six food piles at once (was a 90-flake cap, which held only about one and 
 A dense fringe of pads round the bank (`edgePads`), outside the overhead window; static, baked into one mesh per texture, so no simulation cost.
 Also `edgePlants`: cattails, irises (purple and yellow) and soft rush growing from the shallows, lower on the near side.
 
-## 0.38 (test build, not public)
+## 0.38 (published with 0.41)
 Opening animation (`playIntro`): 0.75 s held at the lowest view that keeps the clock on its pad, then 4 s swoop to overhead (`HOLD`, `SWOOP`). A swipe or wheel cancels it.
 
-## 0.39 (test build, not public)
+## 0.39 (published with 0.41)
 Opening slower at Marco's request: hold 1.5 s, swoop 7 s.
 
-## 0.40 (test build, not public)
+## 0.40 (published with 0.41)
 Swoop lengthened to 12 s (hold stays 1.5 s).
 
-## 0.41 (test build, not public)
+## 0.41 (published with 0.41)
 The hint and build label stay hidden until the opening ends, fade in 2 s later and leave after 6 s (`endIntro`).
