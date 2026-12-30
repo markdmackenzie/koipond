@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.32, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.33, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -86,3 +86,6 @@ Fixed an older bug: a departing dragonfly aimed at 1.7×HW but was only retired 
 
 ## 0.32 (test build, not public)
 Sun clock rim a bit stronger (0.38 alpha). A dragonfly on a bloom stays 5s to 2min, weighted to the short end (`bloomStay`); bare leaves still 3-7s.
+
+## 0.33 (test build, not public)
+Dragonfly flight made more lifelike (`wing`, `newLeg`): pivot while hovering, then a brief surge; some short hops slip sideways; longer flights often curve; irregular hover jitter replaces the regular bob.
