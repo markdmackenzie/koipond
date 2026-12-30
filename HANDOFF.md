@@ -156,3 +156,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.54 (published; public is 0.54)
 - `eyeSkin()` + `orb()` replace the plain dark eye balls; Marco sent a close-up photo of a koi eye as reference. He also asked us to keep an eye on whether 0.53 makes the frogs too jumpy.
+
+## Build 0.55 (test link only; public is 0.54)
+- Third frog (`big: true`, `size: 1.8`): first visit 40-70 s after opening, then 5-10 min after leaving; sits 150-300 s; ignores `pad.hit`; needs a pad with r >= 9.5.

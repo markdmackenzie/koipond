@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.54 · 2026-12-29</div>
+<div class="note" id="build">build 0.55 · 2026-12-29</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -613,7 +613,7 @@ function replant(){
   for(const d of FLIES) d.perch = null;
   const t = performance.now()/1000;
   for(const f of FROGS){ if(!f.pad) continue;
-    f.pad = null; const pad = freePad();
+    f.pad = null; const pad = freePad(f);
     if(pad){ f.pad = pad; if(f.state === 'up'){ f.state = 'come'; f.since = t; } }      // a sitter moves straight across
     else { f.state = 'away'; f.until = t + 5; } }
 }
@@ -816,16 +816,19 @@ function stemMesh(t){
 
 /* ---------- two frogs: they come and go, and sit very still on a leaf ---------- */
 const FS = 0.75, mix3 = (a, b, w) => [a[0] + (b[0] - a[0])*w, a[1] + (b[1] - a[1])*w, a[2] + (b[2] - a[2])*w];
-const FROGS = [0, 1].map(i => ({ state: 'away', until: 4 + i*30, pos: [0, -80, 0], yaw: 0, pitch: 0, legs: 0, pad: null, kick: i, tone: i }));
+const FROGS = [0, 1].map(i => ({ state: 'away', until: 4 + i*30, pos: [0, -80, 0], yaw: 0, pitch: 0, legs: 0, pad: null, kick: i, tone: i, size: 1 }));
+// and an old bullfrog, much bigger: he turns up now and then, sits for minutes, and no koi is going to move him
+FROGS.push({ state: 'away', until: 40 + Math.random()*30, pos: [0, -80, 0], yaw: 0, pitch: 0, legs: 0, pad: null, kick: 2, tone: 0, size: 1.8, big: true });
 let frogClock = null;
 const offEdge = z => [(Math.random() < 0.5 ? -1 : 1)*HW*1.7, z];
 const ringAt = (x, z, t, s) => (Pond._rings || (Pond._rings = [])).push({ x, y: z, t, s });
-function freePad(){
-  const ok = PADS.filter(p => p.at && !p.clock && p.r >= 7.5 && p.flower === null && !FROGS.some(f => f.pad === p) && Math.abs(p.hz - (VIEW.z0 + VIEW.z1)/2) < (VIEW.z1 - VIEW.z0)*0.46 && Math.abs(p.hx) < halfWide(p.hz) - 3);
+function freePad(f){
+  const least = f && f.big ? 9.5 : 7.5;      // the old one needs a broad leaf
+  const ok = PADS.filter(p => p.at && !p.clock && p.r >= least && p.flower === null && !FROGS.some(f => f.pad === p) && Math.abs(p.hz - (VIEW.z0 + VIEW.z1)/2) < (VIEW.z1 - VIEW.z0)*0.46 && Math.abs(p.hx) < halfWide(p.hz) - 3);
   return ok.length ? ok[Math.floor(Math.random()*ok.length)] : null;
 }
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const seatOf = f => [f.pad.at[0] + f.seat[0], f.pad.at[1] + 2.5*FS, f.pad.at[2] + f.seat[1]];
+const seatOf = f => [f.pad.at[0] + f.seat[0], f.pad.at[1] + 2.5*FS*f.size, f.pad.at[2] + f.seat[1]];
 /** swim toward (x, z) and a depth, in frog kicks. Returns how far there is to go */
 function paddle(f, x, z, y, dt){
   const dx = x - f.pos[0], dz = z - f.pos[2], far = Math.hypot(dx, dz);
@@ -842,7 +845,7 @@ function frogsLive(t, dt){
   for(const f of FROGS){
     if(f.state === 'away'){
       if(t < f.until) continue;
-      const pad = freePad(); if(!pad){ f.until = t + 3; continue; }
+      const pad = freePad(f); if(!pad){ f.until = t + 3; continue; }
       f.pad = pad; f.seat = [between(-1.5, 1.5), between(-1.5, 1.5)];
       if(Math.random() < 0.5){ const [x, z] = offEdge(pad.hz + between(-40, 40)); f.pos = [x, -3, z]; }      // swim in from the side
       else f.pos = [pad.hx + between(-35, 35), -75, pad.hz + between(-35, 35)];      // or rise from the depths
@@ -855,22 +858,22 @@ function frogsLive(t, dt){
     } else if(f.state === 'up'){ busy = true;
       const u = Math.min(1, (t - f.since)/0.45), to = seatOf(f);
       f.pos = mix3(f.from, to, u); f.pos[1] += Math.sin(u*Math.PI)*9; f.yaw = Math.atan2(to[2] - f.from[2], to[0] - f.from[0]); f.legs = Math.sin(u*Math.PI); f.pitch = 0.6 - u*0.6;
-      if(u >= 1){ f.state = 'sit'; f.until = t + between(25, 70); f.next = t + between(4, 10); f.face = f.yaw; f.turn = 0; f.blink = -9; f.puff = -9; ringAt(f.pad.at[0], f.pad.at[2], t, 0.9); }
+      if(u >= 1){ f.state = 'sit'; f.until = t + (f.big ? between(150, 300) : between(25, 70)); f.next = t + between(4, 10); f.face = f.yaw; f.turn = 0; f.blink = -9; f.puff = -9; ringAt(f.pad.at[0], f.pad.at[2], t, 0.9); }
     } else if(f.state === 'sit'){
       // very still; now and then a blink, a few breaths in the throat, or a shuffle round
       if(t > f.next){ const what = Math.random(); if(what < 0.45) f.blink = t; else if(what < 0.8) f.puff = t; else f.face += between(-1.1, 1.1); f.next = t + between(4, 11); }
       const d = angleTo(f.yaw, f.face); f.yaw += Math.max(-2.2*dt, Math.min(2.2*dt, d));
-      f.pos = seatOf(f); f.legs = 0; f.pitch = 0.26; if(f.pad.hit){ f.yaw = Math.atan2(f.pos[2] - f.pad.hit[1], f.pos[0] - f.pad.hit[0]); f.until = -1; }      // brushed by a koi: off it goes, away from the fish
+      f.pos = seatOf(f); f.legs = 0; f.pitch = 0.26; if(f.pad.hit && !f.big){ f.yaw = Math.atan2(f.pos[2] - f.pad.hit[1], f.pos[0] - f.pad.hit[0]); f.until = -1; }      // brushed by a koi: off it goes, away from the fish
       if(Math.abs(d) > 0.02 || t - f.puff < 2 || t - f.blink < 0.3) busy = true;
       if(t > f.until){ f.state = 'jump'; f.since = t; f.from = f.pos.slice(); const reach = f.pad.r + between(12, 20); f.land = [f.pos[0] + Math.cos(f.yaw)*reach, -3, f.pos[2] + Math.sin(f.yaw)*reach]; }
     } else if(f.state === 'jump'){ busy = true;
       const u = Math.min(1, (t - f.since)/0.55);
       f.pos = mix3(f.from, f.land, u); f.pos[1] += Math.sin(u*Math.PI)*16; f.legs = Math.min(1, u*3); f.pitch = 0.75 - u*1.4;
-      if(u >= 1){ f.state = 'go'; f.since = t; f.pad = null; ringAt(f.pos[0], f.pos[2], t, 1.2); Pond.splash(f.pos[0], f.pos[2], f.yaw, t, 0.7); if(Pond.plop) Pond.plop(f.pos[0]);
+      if(u >= 1){ f.state = 'go'; f.since = t; f.pad = null; ringAt(f.pos[0], f.pos[2], t, 1.2*f.size); Pond.splash(f.pos[0], f.pos[2], f.yaw, t, f.big ? 1 : 0.7); if(Pond.plop) Pond.plop(f.pos[0]);
         f.dive = Math.random() < 0.5; f.goal = f.dive ? [f.pos[0] + Math.cos(f.yaw)*60, f.pos[2] + Math.sin(f.yaw)*60] : offEdge(f.pos[2] + between(-50, 50)); }
     } else if(f.state === 'go'){ busy = true;
       paddle(f, f.goal[0], f.goal[1], f.dive ? -85 : -4, dt);
-      if((f.dive && f.pos[1] < -80) || Math.abs(f.pos[0]) > HW*1.6 || t - f.since > 14){ f.state = 'away'; f.until = t + between(20, 60); }
+      if((f.dive && f.pos[1] < -80) || Math.abs(f.pos[0]) > HW*1.6 || t - f.since > 14){ f.state = 'away'; f.until = t + (f.big ? between(300, 600) : between(20, 60)); }
     }
   }
   return busy;
@@ -894,11 +897,11 @@ function frogMesh(f, t){
     tube(skin, [shoulder, elbow, hand], [0.75, 0.48, 0.3], 7);
     for(const spread of [-0.8, 0, 0.8]) tube(skin, [hand, add(add(hand, [1, 0, 0], 1.1 - e*2.2), [0, 0, 1], spread)], [0.24, 0.17], 5);
   }
-  for(const d of [skin, belly, gold, black]) place(d, f.pos, f.yaw, f.pitch, FS);
-  return { skin, belly, gold, black, tone: f.tone, y: f.pos[1] };
+  for(const d of [skin, belly, gold, black]) place(d, f.pos, f.yaw, f.pitch, FS*f.size);
+  return { skin, belly, gold, black, tone: f.tone, big: f.big, y: f.pos[1] };
 }
 function drawFrog(m){
-  draw(m.skin, tex['frog' + m.tone], [1, 1, 1], 1, 0.27); draw(m.belly, tex.white, [0.60, 0.59, 0.37], 1, 0.17);
+  draw(m.skin, tex['frog' + m.tone], m.big ? [0.90, 0.78, 0.58] : [1, 1, 1], 1, 0.27);      // the old one has gone bronze draw(m.belly, tex.white, [0.60, 0.59, 0.37], 1, 0.17);
   draw(m.gold, tex.white, [0.72, 0.53, 0.10], 1, 0.8); draw(m.black, tex.white, [0.03, 0.04, 0.03], 1, 1.2);
 }
 function frogSkin(v){
