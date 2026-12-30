@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.28 · 2026-12-29</div>
+<div class="note" id="build">build 0.29 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -379,14 +379,14 @@ function setup(){
    stems, and are nudged aside where the koi come up to feed */
 const PAD_Y = 3.4;
 let PADS = [], padGen = 0;
-const CLOCK_PAD = 18;      // the clock's leaf (the biggest of the others is 13)
+const CLOCK_PAD = 21.6;    // the clock's leaf (the biggest of the others is 13)
 function seeded(s){ return () => (s = s*16807 % 2147483647)/2147483647; }
 function plantPads(){
   for(const p of PADS) for(const part of p.parts) if(part.buf) gl.deleteBuffer(part.buf);
   PADS = []; const rnd = seeded(8243), pick = (a, b) => a + rnd()*(b - a);
   const area = (VIEW.z1 - VIEW.z0)*(VIEW.w0 + VIEW.w1), cover = area*0.15;      // the share of the view under leaves
   let used = 0, group = 0;
-  { const x = 0, z = (VIEW.z0 + VIEW.z1)/2 - (VIEW.z1 - VIEW.z0)*0.14;      // the clock: near the middle, a little to the far side
+  { const az = (overheadDistance() - PAD_Y)*Math.tan(FOV/2), x = -az*W/H/2, z = -az/2;      // the clock: the middle of the screen's upper left quarter
     PADS.push({ hx: x, hz: z, x: 0, z: 0, vx: 0, vz: 0, r: CLOCK_PAD, rot: 0.75, ph: 2.1, lift: 0.5, tex: 0, root: [x, z], flower: null, parts: [], clock: true }); }
   for(let tries = 0; used < cover && tries < 600; tries++){
     // a new cluster, mostly toward the sides so the middle stays open

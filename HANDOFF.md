@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.28, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.29, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -73,3 +73,6 @@ Tap on the clock face (away from the hands) shows the handles and does not feed;
 
 ## 0.28 (test build, not public): the clock is a lily pad
 Marco's new direction, replacing the floating clock of 0.24-0.27 (no drag, resize, close, handles or white disc). One pad (`p.clock`, radius `CLOCK_PAD`) carries the Zen hands plus a sweeping needle second hand (Marco: the dot did not read), projected onto it in `src/zen.js`; frogs and dragonflies leave it alone. Tap it to cycle colours "for now": Marco will likely pick one and drop the cycling. Colour is remembered. The old floating version is in git history (commit "Build 0.27").
+
+## 0.29 (test build, not public)
+Pad clock: 20% bigger, centred in the upper left quarter of the overhead screen, always white, disc on the second hand's tip. New: once the sun is wholly on screen with 20px above it (14px on the way back), the clock snaps onto the sun as a flat screen dial (`sunDial` in `src/zen.js`); tap it there to cycle `SUN_COLOURS`. Marco is choosing the sun colour.
