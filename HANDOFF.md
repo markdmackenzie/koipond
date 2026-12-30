@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.37, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.37 is public).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.37** (0.34-0.37 published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
