@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.48, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.47** (0.34-0.37, 0.38-0.41, then 0.42-0.47, each published together).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.48** (0.34-0.37, 0.38-0.41, 0.42-0.47, then 0.48).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -134,5 +134,5 @@ A darting koi folds its paired fins back and lowers its dorsal (`FIN[n].tuck`), 
 ## 0.47 (published with 0.47)
 Fixed: the spine's `fwd` pointed toward the tail, so paired, dorsal and tail-tip fins swept forward (and the nose cap and lips sat inside the head). It now points toward the nose.
 
-## 0.48 (test build, not public)
+## 0.48 (published)
 One burst in eight is a long chase of 5-10 s: the leader is steered between points in view (`waypoint`, the `flee` branch in sim.js) in spurts and glides, with a second koi after it.
