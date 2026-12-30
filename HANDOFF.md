@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
-Current: **build 0.35, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34 and 0.35 are test builds).
+Current: **build 0.36, 2026-12-29** (shown on screen for a few seconds at start).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34-0.36 are test builds).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -96,3 +96,6 @@ Koi meshes are indexed and fins sampled once per point (JS per frame about a thi
 
 ## 0.35 (test build, not public): a window onto a bigger pond
 Both 2026-12-29 to-dos. 45 koi (a second set of cousins spliced in before TOP). The koi's water (`POOL`) is larger than the overhead window, with long loops, so fish leave the screen and return; the pond itself is PA/PB = 2.2x/1.7x the window. A tap brings only the 22 nearest. Fish off screen are not meshed and small ones are meshed coarser (`seen`, `fine`). Passing fish jostle the pads (`jostle`; limits on travel and turn are in `floatPads`/`jostle`). Headless JS per frame: 0.33 ~34ms, 0.34 ~10ms, 0.35 ~15ms. Awaiting Marco's check on iPad and laptop.
+
+## 0.36 (test build, not public)
+Up to six food piles at once (was a 90-flake cap, which held only about one and a half piles of 45-koi feeding).

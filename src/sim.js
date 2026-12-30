@@ -14,10 +14,12 @@
         const who = FISH.map((f, i) => i).sort((a, b) => far(a) - far(b)).slice(0, 22);
         const food = this._food || (this._food = []);
         const spin = Math.random()*Math.PI*2;
+        this._piles = (this._piles || 0) + 1;
         for(const own of [...who, ...who, ...who.filter(i => FISH[i].len >= 24)]){      // (two each for the little ones, three for the rest)
           const u = spin + who.indexOf(own)/who.length*Math.PI*2 + (Math.random() - 0.5)*0.9, d = 7 + Math.random()*9;
-          food.push({ x: x + Math.cos(u)*d, y: y + Math.sin(u)*d, own, born: now, r: 0.8 + Math.random()*0.7, c: Math.random() < 0.5 ? '#d8a65a' : '#b5763a', ph: Math.random()*7 }); }
-        if(food.length > 90) food.splice(0, food.length - 90);
+          food.push({ x: x + Math.cos(u)*d, y: y + Math.sin(u)*d, own, pile: this._piles, born: now, r: 0.8 + Math.random()*0.7, c: Math.random() < 0.5 ? '#d8a65a' : '#b5763a', ph: Math.random()*7 }); }
+        // up to six helpings lie on the water at once; a seventh sweeps away the oldest
+        for(let i = food.length - 1; i >= 0; i--) if(food[i].pile <= this._piles - 6) food.splice(i, 1);
         (this._rings || (this._rings = [])).push({ x, y, t: now, s: 1 }); },
       /** where koi i swims this frame. Undisturbed it is simply its route. While feeding, its head steers and its body is a
           chain of joints drawn after it, each able to bend only so far, so it can never fold or come apart.
