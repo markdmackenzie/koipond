@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.27, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.28, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -70,3 +70,6 @@ Name: **Koi Pond** (Marco, 2026-12-29: drop the "3D"; "for now").
 
 ## 0.27 (test build, not public)
 Tap on the clock face (away from the hands) shows the handles and does not feed; tap on the hands changes colour and shows none; taps outside the clock feed. Face filled white at 15%.
+
+## 0.28 (test build, not public): the clock is a lily pad
+Marco's new direction, replacing the floating clock of 0.24-0.27 (no drag, resize, close, handles or white disc). One pad (`p.clock`, radius `CLOCK_PAD`) carries the Zen hands plus a sweeping needle second hand (Marco: the dot did not read), projected onto it in `src/zen.js`; frogs and dragonflies leave it alone. Tap it to cycle colours "for now": Marco will likely pick one and drop the cycling. Colour is remembered. The old floating version is in git history (commit "Build 0.27").

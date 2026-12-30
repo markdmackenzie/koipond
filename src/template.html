@@ -14,10 +14,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .note{position:fixed;left:0;right:0;text-align:center;font:12px -apple-system,Segoe UI,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;transition:opacity 1s;padding:0 16px}
 #build{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 #clock{pointer-events:none}
-#sound,#clockOpen{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#clockOpen{right:calc(env(safe-area-inset-right,0px) + 58px)}
-#clockOpen[hidden]{display:none}
-#sound svg,#clockOpen svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
 #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
 </style>
@@ -25,10 +23,9 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <canvas id="clock" aria-hidden="true"></canvas>
-<button id="clockOpen" type="button" aria-label="Show clock" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.8V12l-3.6 3.2M4 4l16 16"/></svg></button>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.27 · 2026-12-29</div>
+<div class="note" id="build">build 0.28 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -382,12 +379,15 @@ function setup(){
    stems, and are nudged aside where the koi come up to feed */
 const PAD_Y = 3.4;
 let PADS = [], padGen = 0;
+const CLOCK_PAD = 18;      // the clock's leaf (the biggest of the others is 13)
 function seeded(s){ return () => (s = s*16807 % 2147483647)/2147483647; }
 function plantPads(){
   for(const p of PADS) for(const part of p.parts) if(part.buf) gl.deleteBuffer(part.buf);
   PADS = []; const rnd = seeded(8243), pick = (a, b) => a + rnd()*(b - a);
   const area = (VIEW.z1 - VIEW.z0)*(VIEW.w0 + VIEW.w1), cover = area*0.15;      // the share of the view under leaves
   let used = 0, group = 0;
+  { const x = 0, z = (VIEW.z0 + VIEW.z1)/2 - (VIEW.z1 - VIEW.z0)*0.14;      // the clock: near the middle, a little to the far side
+    PADS.push({ hx: x, hz: z, x: 0, z: 0, vx: 0, vz: 0, r: CLOCK_PAD, rot: 0.75, ph: 2.1, lift: 0.5, tex: 0, root: [x, z], flower: null, parts: [], clock: true }); }
   for(let tries = 0; used < cover && tries < 600; tries++){
     // a new cluster, mostly toward the sides so the middle stays open
     const cz = pick(VIEW.z0, VIEW.z1), side = (group % 2 ? 1 : -1), cx_ = side*halfWide(cz)*pick(0.15, 1.02), n = 2 + Math.floor(rnd()*4);
@@ -401,7 +401,7 @@ function plantPads(){
     if(placed) group++;
   }
   // about one pad in four carries a flower; white and pink by turns
-  PADS.filter(p => p.r > 6.5).filter((p, i) => i % 3 === 1).forEach((p, i) => { p.flower = i % 2; });
+  PADS.filter(p => p.r > 6.5 && !p.clock).filter((p, i) => i % 3 === 1).forEach((p, i) => { p.flower = i % 2; });
 }
 /* the screen changes size often on a phone (the browser's bars come and go). Leave the leaves where they are unless the
    view has really changed; when it has, move whoever was sitting on one to a new leaf */
@@ -418,7 +418,7 @@ function replant(){
     else { f.state = 'away'; f.until = t + 5; } }
 }
 function padMesh(p){
-  const leaf = [], rnd = seeded(31 + Math.floor(p.ph*1000)), gap = 0.2;
+  const leaf = [], rnd = seeded(31 + Math.floor(p.ph*1000)), gap = p.clock ? 0.07 : 0.2;   // the clock keeps a narrow notch, so the hands stay over leaf
   grid(leaf, 36, 4, (a, b) => { const th = gap + a*(Math.PI*2 - 2*gap), wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b;
     const x = Math.cos(th)*b*wave, z = Math.sin(th)*b*wave, curl = Math.pow(b, 5)*(0.5 + 0.5*Math.sin(th*2 + p.ph));
     return [x*p.r, curl*p.r*0.09, z*p.r, -x*0.18*curl, 1, -z*0.18*curl, 0.5 + x*0.48, 0.5 + z*0.48]; });
@@ -463,7 +463,7 @@ function floatPads(list, t, dt){
   const push = (Pond._food || []).map(f => [f.x, f.y, 5]);
   list.forEach(({ m, hungry }, n) => { if(m.depth < FISH[n].len*0.3 && (hungry || m.up > 0.2)) for(const q of [0.05, 0.4]){ const p = m.path(q*FISH[n].len*1.15); push.push([p[0], p[1], FISH[n].len*0.14]); } });
   let moving = false;
-  for(const p of PADS){ let ax = 0, az = 0;
+  for(const p of PADS){ if(p.clock) continue; let ax = 0, az = 0;
     for(const [x, z, r] of push){ const dx = p.hx + p.x - x, dz = p.hz + p.z - z, d = Math.hypot(dx, dz) || 1, into = p.r + r + 2 - d;
       if(into > 0){ ax += dx/d*into; az += dz/d*into; } }
     for(const o of PADS){ if(o === p) continue; const dx = p.hx + p.x - o.hx - o.x, dz = p.hz + p.z - o.hz - o.z, d = Math.hypot(dx, dz) || 1, into = (p.r + o.r)*0.93 - d;
@@ -530,7 +530,7 @@ let frogClock = null;
 const offEdge = z => [(Math.random() < 0.5 ? -1 : 1)*HW*1.7, z];
 const ringAt = (x, z, t, s) => (Pond._rings || (Pond._rings = [])).push({ x, y: z, t, s });
 function freePad(){
-  const ok = PADS.filter(p => p.at && p.r >= 7.5 && p.flower === null && !FROGS.some(f => f.pad === p) && Math.abs(p.hz - (VIEW.z0 + VIEW.z1)/2) < (VIEW.z1 - VIEW.z0)*0.46 && Math.abs(p.hx) < halfWide(p.hz) - 3);
+  const ok = PADS.filter(p => p.at && !p.clock && p.r >= 7.5 && p.flower === null && !FROGS.some(f => f.pad === p) && Math.abs(p.hz - (VIEW.z0 + VIEW.z1)/2) < (VIEW.z1 - VIEW.z0)*0.46 && Math.abs(p.hx) < halfWide(p.hz) - 3);
   return ok.length ? ok[Math.floor(Math.random()*ok.length)] : null;
 }
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -633,7 +633,7 @@ function fliesLive(t, dt){
     if(d.going){ if(Math.abs(d.pos[0]) > HW*3.5){ d.on = false; d.until = t + between(30, 90); } }
     else if(d.hold && t > d.hold){ d.hold = 0; d.perch = null;
       if(t > d.leave){ d.going = true; d.to = [offEdge(0)[0], 26, d.pos[2] + between(-60, 60)]; }
-      else { const leaves = PADS.filter(p => p.at && Math.abs(p.hx) < halfWide(p.hz) && p.hz > VIEW.z0 && p.hz < VIEW.z1 && !FROGS.some(f => f.pad === p));
+      else { const leaves = PADS.filter(p => p.at && !p.clock && Math.abs(p.hx) < halfWide(p.hz) && p.hz > VIEW.z0 && p.hz < VIEW.z1 && !FROGS.some(f => f.pad === p));
         if(Math.random() < 0.25 && leaves.length) d.perch = leaves[Math.floor(Math.random()*leaves.length)]; else d.to = spot(); } }
   }
   return busy;
