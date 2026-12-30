@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.47 · 2026-12-29</div>
+<div class="note" id="build">build 0.48 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -123,8 +123,8 @@ const Pond = {
           up: 0 down in the water → 1 at the surface; gape: how far the mouth is open. route(d): d units back from the nose */
       swim(i, route, len, vr, now, dt){ const sims = this._sim || (this._sim = {}), N = 24; let s = sims[i];
         const mine = (this._food || []).filter(f => f.own === i && now - f.born > [0.5, 1.1, 0.7, 1.4, 0.15, 0.3, 0.9, 0.6, 1.2][i % 9]), small = FISH[i].len < 24, o = OFF[i];
-        const chase = this.chase && this.chase.who === i ? this.chase : null;
-        if(!s){ if(!mine.length && !chase) return { path: route, up: 0, gape: 0 };
+        const chase = this.chase && this.chase.who === i ? this.chase : null, flee = this.chase && this.chase.long && this.chase.of === i ? this.chase : null;
+        if(!s){ if(!mine.length && !chase && !flee) return { path: route, up: 0, gape: 0 };
           const pts = []; for(let j = 0; j <= N; j++) pts.push(route(j*len*1.3/N));
           const a = route(1.5); s = sims[i] = { p: pts, h: Math.atan2(pts[0][1] - a[1], pts[0][0] - a[0]), sp: Math.max(5, vr), rest: 0, gulp: -9, up: 0, gape: 0, w: 0 }; }
         let [x, y] = s.p[0];
@@ -135,6 +135,8 @@ const Pond = {
           let best = mine[0]; for(const f of mine){ const e = Math.hypot(f.x - x - o.x, f.y - y - o.z); if(e < near){ near = e; best = f; } }
           goal = [best.x - o.x, best.y - o.z]; speed = Math.min(vmax*(near > 90 ? 1.7 : 1), 6 + near);   // hurries when the food is far off
           if(near < 5 && now > s.rest){ this._food.splice(this._food.indexOf(best), 1); s.rest = now + 0.9; s.gulp = now; this.splash(best.x, best.y, s.h + (Math.random() - 0.5)*2.4, now, small ? 0.25 : 0.45); } }
+        else if(flee){ s.w = 0; s.idle = 0; goal = flee.goal ? [flee.goal[0] - o.x, flee.goal[1] - o.z] : [x + Math.cos(s.h)*50, y + Math.sin(s.h)*50];
+          const u = ((now - flee.began) % 1.9)/0.35; speed = 16 + 62*u*Math.exp(1 - u); }      // a spurt, then a glide, over and over
         else if(chase){ s.w = 0; s.idle = 0; goal = [chase.at[0] - o.x, chase.at[1] - o.z];      // after the other one's tail
           speed = Math.min(vmax*2.4, 14 + 1.5*Math.hypot(goal[0] - x, goal[1] - y)); }
         else { const gap = Math.hypot(H[0] - x, H[1] - y), along = (H[0] - x)*Math.cos(th) + (H[1] - y)*Math.sin(th);
@@ -143,9 +145,9 @@ const Pond = {
           if(s.w || s.idle > 20 || (gap < 6 && Math.abs(wrap(th - s.h)) < 0.6 && s.up < 0.08)) s.w += dt/2.5;      // on course again: melt into the route
           if(s.w >= 1){ delete sims[i]; return { path: route, up: 0, gape: 0 }; } }
               // near the rim: turn back
-        const most = (near < 14 || chase ? 4.5 : 2.8)*dt, turn = Math.max(-most, Math.min(most, wrap(Math.atan2(goal[1] - y, goal[0] - x) - s.h)));
+        const most = (near < 14 || chase ? 4.5 : flee ? 3.6 : 2.8)*dt, turn = Math.max(-most, Math.min(most, wrap(Math.atan2(goal[1] - y, goal[0] - x) - s.h)));
         s.h += turn;
-        s.sp += (speed - s.sp)*Math.min(1, 2.5*dt); x += Math.cos(s.h)*s.sp*dt; y += Math.sin(s.h)*s.sp*dt;
+        s.sp += (speed - s.sp)*Math.min(1, (flee ? 9 : 2.5)*dt); x += Math.cos(s.h)*s.sp*dt; y += Math.sin(s.h)*s.sp*dt;
         // up to the surface near its food, and back down afterwards; the mouth opens as it closes in, then chews
         const top = (mine.length && near < 26) || now - s.gulp < 1.3 ? 1 : 0; s.up += (top - s.up)*Math.min(1, 2.6*dt);
         const chew = now - s.gulp, open = chew < 0.9 ? Math.abs(Math.cos(chew*7.5)) : mine.length ? clamp01((18 - near)/10) : 0;
@@ -984,8 +986,11 @@ function bursts(t){
   if(nextBurst === null) nextBurst = t + between(15, 80);
   const c = Pond.chase;
   if(c){ const lead = HEADS[c.of];
-    if(t > c.until || !lead || (Pond._food || []).length){ DEPTH[c.who].leave = t; Pond.chase = null; }      // off it goes on a new course
-    else { c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; if(!c.again && t > c.until - 1.6){ c.again = true; if(onScreen(c.of, 45)) dart(c.of, t, between(35, 45)); } } }
+    if(t > c.until || !lead || (Pond._food || []).length){ DEPTH[c.who].leave = t; if(c.long) DEPTH[c.of].leave = t; Pond.chase = null; }      // off they go on new courses
+    if(Pond.chase && c.long){      // the one in front weaves from point to point of the water in view
+      if(!c.goal || t > c.turnAt || Math.hypot(lead.nose[0] - c.goal[0], lead.nose[1] - c.goal[1]) < 30){ c.goal = waypoint(lead); c.turnAt = t + between(1.4, 2.4); }
+      c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; }
+    else if(Pond.chase){ c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; if(!c.again && t > c.until - 1.6){ c.again = true; if(onScreen(c.of, 45)) dart(c.of, t, between(35, 45)); } } }
   if(t < nextBurst) return;
   if(!asked && ((Pond._food || []).length || Object.keys(Pond._sim || {}).length)){ nextBurst = t + 8; return; }      // not while they're feeding
   // only a koi that can be watched: on screen now, not too deep, and still on screen where the dash will carry it
@@ -1001,11 +1006,25 @@ function bursts(t){
   if(!pool.length){ nextBurst = t + 1; return; }
   const [n, far] = pool[Math.floor(Math.random()*pool.length)], a = HEADS[n].nose;
   const near = view.filter(i => i !== n).map(i => [Math.hypot(HEADS[i].nose[0] - a[0], HEADS[i].nose[1] - a[1]), i]).sort((p, q) => p[0] - q[0])[0];
-  dart(n, t, far); asked = false;
-  if(!Pond.chase && Math.random() < 0.25 && near && near[0] < 140) Pond.chase = { who: near[1], of: n, at: HEADS[n].tail, until: t + between(3, 4.5) };
+  asked = false;
+  const roll = Math.random(), pair = !Pond.chase && near && near[0] < 160;
+  if(pair && roll < 0.125){      // one time in eight: a long one, spurt after spurt
+    Pond.chase = { who: near[1], of: n, long: true, began: t, at: HEADS[n].tail, goal: null, until: t + between(5, 10) };
+    nextBurst = t + between(15, 80); return; }
+  dart(n, t, far);
+  if(pair && roll < 0.375 && near[0] < 140) Pond.chase = { who: near[1], of: n, at: HEADS[n].tail, until: t + between(3, 4.5) };
   nextBurst = t + between(15, 80);
 }
 const HEADS = [];
+/** somewhere in view for a fleeing koi to make for: well off from where it is, and not too sharp a turn */
+function waypoint(lead){
+  const [x, z] = lead.nose, hx = x - lead.tail[0], hz = z - lead.tail[1]; let best = [x*0.3, z*0.3], score = -1e9;
+  for(let i = 0; i < 14; i++){ const [px, pz] = onWater(W*between(0.16, 0.84), H*between(elev > 60 ? 0.16 : 0.55, 0.84)), d = Math.hypot(px - x, pz - z);
+    if(pondR(px, pz) > 0.78 || d < 55) continue;
+    const s = ((px - x)*hx + (pz - z)*hz)/(d*Math.hypot(hx, hz) || 1) - Math.abs(d - 110)/220 + Math.random()*0.5;
+    if(s > score){ score = s; best = [px, pz]; } }
+  return best;
+}
 /** is fish n's nose, 'ahead' units farther along its way, well inside the screen? */
 function onScreen(n, ahead){
   const [x, z] = HEADS[n].path(-ahead), y = -DEPTH[n].at, m = cam.vp, w = m[3]*x + m[7]*y + m[11]*z + m[15];

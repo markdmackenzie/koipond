@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.47 · 2026-12-29</div>
+<div class="note" id="build">build 0.48 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -850,8 +850,11 @@ function bursts(t){
   if(nextBurst === null) nextBurst = t + between(15, 80);
   const c = Pond.chase;
   if(c){ const lead = HEADS[c.of];
-    if(t > c.until || !lead || (Pond._food || []).length){ DEPTH[c.who].leave = t; Pond.chase = null; }      // off it goes on a new course
-    else { c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; if(!c.again && t > c.until - 1.6){ c.again = true; if(onScreen(c.of, 45)) dart(c.of, t, between(35, 45)); } } }
+    if(t > c.until || !lead || (Pond._food || []).length){ DEPTH[c.who].leave = t; if(c.long) DEPTH[c.of].leave = t; Pond.chase = null; }      // off they go on new courses
+    if(Pond.chase && c.long){      // the one in front weaves from point to point of the water in view
+      if(!c.goal || t > c.turnAt || Math.hypot(lead.nose[0] - c.goal[0], lead.nose[1] - c.goal[1]) < 30){ c.goal = waypoint(lead); c.turnAt = t + between(1.4, 2.4); }
+      c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; }
+    else if(Pond.chase){ c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; if(!c.again && t > c.until - 1.6){ c.again = true; if(onScreen(c.of, 45)) dart(c.of, t, between(35, 45)); } } }
   if(t < nextBurst) return;
   if(!asked && ((Pond._food || []).length || Object.keys(Pond._sim || {}).length)){ nextBurst = t + 8; return; }      // not while they're feeding
   // only a koi that can be watched: on screen now, not too deep, and still on screen where the dash will carry it
@@ -867,11 +870,25 @@ function bursts(t){
   if(!pool.length){ nextBurst = t + 1; return; }
   const [n, far] = pool[Math.floor(Math.random()*pool.length)], a = HEADS[n].nose;
   const near = view.filter(i => i !== n).map(i => [Math.hypot(HEADS[i].nose[0] - a[0], HEADS[i].nose[1] - a[1]), i]).sort((p, q) => p[0] - q[0])[0];
-  dart(n, t, far); asked = false;
-  if(!Pond.chase && Math.random() < 0.25 && near && near[0] < 140) Pond.chase = { who: near[1], of: n, at: HEADS[n].tail, until: t + between(3, 4.5) };
+  asked = false;
+  const roll = Math.random(), pair = !Pond.chase && near && near[0] < 160;
+  if(pair && roll < 0.125){      // one time in eight: a long one, spurt after spurt
+    Pond.chase = { who: near[1], of: n, long: true, began: t, at: HEADS[n].tail, goal: null, until: t + between(5, 10) };
+    nextBurst = t + between(15, 80); return; }
+  dart(n, t, far);
+  if(pair && roll < 0.375 && near[0] < 140) Pond.chase = { who: near[1], of: n, at: HEADS[n].tail, until: t + between(3, 4.5) };
   nextBurst = t + between(15, 80);
 }
 const HEADS = [];
+/** somewhere in view for a fleeing koi to make for: well off from where it is, and not too sharp a turn */
+function waypoint(lead){
+  const [x, z] = lead.nose, hx = x - lead.tail[0], hz = z - lead.tail[1]; let best = [x*0.3, z*0.3], score = -1e9;
+  for(let i = 0; i < 14; i++){ const [px, pz] = onWater(W*between(0.16, 0.84), H*between(elev > 60 ? 0.16 : 0.55, 0.84)), d = Math.hypot(px - x, pz - z);
+    if(pondR(px, pz) > 0.78 || d < 55) continue;
+    const s = ((px - x)*hx + (pz - z)*hz)/(d*Math.hypot(hx, hz) || 1) - Math.abs(d - 110)/220 + Math.random()*0.5;
+    if(s > score){ score = s; best = [px, pz]; } }
+  return best;
+}
 /** is fish n's nose, 'ahead' units farther along its way, well inside the screen? */
 function onScreen(n, ahead){
   const [x, z] = HEADS[n].path(-ahead), y = -DEPTH[n].at, m = cam.vp, w = m[3]*x + m[7]*y + m[11]*z + m[15];
