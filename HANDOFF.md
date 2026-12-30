@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.23, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.24, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -59,3 +59,6 @@ Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th 
 
 ## 0.23 (test build, not public)
 Two music styles in `STYLES` (`src/music.js`), one picked at random per page load and named after the build label: traditional tuning (hirajoshi, notes by chance) and shaped melody (yo scale, call-and-answer phrases). Both use the improved koto (pick attack, body resonance, bends, tremolo). Marco may want a music menu later. Public is still 0.22.
+
+## 0.24 (test build, not public): Zen clock
+`src/zen.js`: Sky Clock's Zen face (id 'pure'), drawn on an overlay canvas, projected onto the water plane so it tilts with the pond. Sweeping second dot, device local time, always on. Public is still 0.22 (0.23 music styles also unpublished).

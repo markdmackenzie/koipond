@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#4582a8}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .note{position:fixed;left:0;right:0;text-align:center;font:12px -apple-system,Segoe UI,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;transition:opacity 1s;padding:0 16px}
 #build{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+#clock{pointer-events:none}
 #sound{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
@@ -21,9 +22,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 </head>
 <body>
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
+<canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.23 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.24 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1061,7 +1063,7 @@ let timer = 0, raf = 0;
 function frame(){
   raf = 0; const t0 = performance.now(); let busy = false;
   fit();
-  try{ busy = render(); }catch(e){ console.error(e); }
+  try{ busy = render(); drawClock(); }catch(e){ console.error(e); }
   // 60 a second while the camera moves, 30 at feeding time, 20 when calm
   if(elev !== want || drag) raf = requestAnimationFrame(frame);
   else timer = setTimeout(()=>{ raf = requestAnimationFrame(frame); }, Math.max(0, 1000/(busy ? 30 : 20) - (performance.now() - t0) - 8));
@@ -1085,6 +1087,30 @@ if(gl){ canvas.addEventListener('webglcontextlost', e => e.preventDefault()); ca
   setup(); size(); kick(); }
 else document.getElementById('hint').textContent = 'This browser can’t draw 3D (WebGL is off).';
 setTimeout(()=>{ for(const id of ['build', 'hint']) if(gl) document.getElementById(id).style.opacity = 0; }, 6000);
+/* ---------- the Zen clock, from Sky Clock 10.39 (face 'pure'): two soft white hands and a dot, lying on the water ---------- */
+const dialCanvas = document.getElementById('clock'), dialG = dialCanvas.getContext('2d');
+function drawClock(){
+  if(!cam) return;
+  const w = Math.round(W*dpr), h = Math.round(H*dpr);
+  if(dialCanvas.width !== w || dialCanvas.height !== h){ dialCanvas.width = w; dialCanvas.height = h; }
+  const g = dialG, m = cam.vp; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const k = 0.92*Math.min(PA, PB)/1.3/100;                      // dial units (radius 100) to pond units
+  const on = (x, z) => { x *= k; z *= k; const d = m[3]*x + m[11]*z + m[15];      // a point of the dial, seen on screen
+    return [((m[0]*x + m[8]*z + m[12])/d + 1)*W/2, (1 - (m[1]*x + m[9]*z + m[13])/d)*H/2]; };
+  const arc = (x, z, r, from, sweep, n) => { for(let i = 0; i <= n; i++){ const t = from + sweep*i/n; const [px, py] = on(x + Math.cos(t)*r, z + Math.sin(t)*r); if(i || sweep < 6) g.lineTo(px, py); else g.moveTo(px, py); } };
+  const now = new Date(), sec = now.getSeconds() + now.getMilliseconds()/1000, min = now.getMinutes() + sec/60, hr = (now.getHours() % 12) + min/60;
+  const ang = d => (d - 90)*Math.PI/180, white = '#ffffff', edge = 'rgba(70,76,88,0.5)';
+  // only a hairline round the whole, to give it some structure (the dot circles just inside)
+  g.beginPath(); arc(0, 0, 99, 0, Math.PI*2, 120); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = Math.max(0.75, Math.abs(on(0.5, 0)[0] - on(0, 0)[0])); g.stroke();
+  g.lineWidth = 1; g.lineJoin = 'round';
+  { const t = ang(sec*6); g.beginPath(); arc(Math.cos(t)*94, Math.sin(t)*94, 2.8, 0, Math.PI*2, 24); g.strokeStyle = edge; g.stroke(); g.fillStyle = white; g.fill(); }
+  // both hands as one shape: the edges are stroked first and the fill covers all but what runs round the outside
+  g.beginPath();
+  for(const [a, len, wd] of [[hr*30, 50, 8], [min*6, 84, 3.6]]){ const t = ang(a), r = wd/2, q = t + Math.PI/2;
+    const [px, py] = on(Math.cos(q)*r, Math.sin(q)*r); g.moveTo(px, py); arc(0, 0, r, q, Math.PI, 14); arc(Math.cos(t)*len, Math.sin(t)*len, r, q + Math.PI, Math.PI, 14); g.closePath(); }
+  g.strokeStyle = edge; g.stroke(); g.fillStyle = white; g.fill();
+}
+
 /* ---------- tea garden music: made on the spot with Web Audio, never the same twice ---------- */
 // The styles on offer (a menu may come later). `flute` holds the notes the flute may play in each place.
 const STYLES = {
