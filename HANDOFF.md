@@ -143,3 +143,6 @@ Update check as in Sky Clock (Marco's request, wanted at least during developmen
 
 ## 0.50 (published with 0.50)
 After an update (stored `koipond.lastBuild` differs) an UPDATED card with only OK shows 2 s after the opening. Marco does not want Sky Clock's What's new / Full history path for now; keep `changes.json` current in case.
+
+## Build 0.51 (test link only; public is 0.50)
+- Marco wants the koi to be the most colourful thing in the scene. In the body shader, when `under > 0` (koi only): neutral/warm light instead of the blue cast, saturation x1.45, depth fade 0.010/unit capped at 0.72, no depth transparency.

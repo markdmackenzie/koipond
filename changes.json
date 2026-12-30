@@ -1,311 +1,318 @@
 [
-  {
-    "build": "0.50",
-    "items": [
-      "After an update, a box says Updated, with the build number and OK."
-    ]
-  },
-  {
-    "build": "0.49",
-    "items": [
-      "An open pond checks for a newer build and offers to update."
-    ]
-  },
-  {
-    "build": "0.48",
-    "items": [
-      "Now and then, a long chase of 5 to 10 seconds."
-    ]
-  },
-  {
-    "build": "0.47",
-    "items": [
-      "Fins sweep back instead of forward; the nose and feeding mouth show properly."
-    ]
-  },
-  {
-    "build": "0.46",
-    "items": [
-      "A darting koi folds its fins back, then flares them to brake."
-    ]
-  },
-  {
-    "build": "0.45",
-    "items": [
-      "New flowing fins with fine rays, in each fish’s own colours, and a longer forked tail."
-    ]
-  },
-  {
-    "build": "0.44",
-    "items": [
-      "Darts and chases only use a koi you can see."
-    ]
-  },
-  {
-    "build": "0.43",
-    "items": [
-      "Darts and chases every 15 to 80 seconds.",
-      "Triple tap the clock for one at once.",
-      "Koi no longer poke through the lily pads."
-    ]
-  },
-  {
-    "build": "0.42",
-    "items": [
-      "Now and then a koi darts off, or another chases it."
-    ]
-  },
-  {
-    "build": "0.41",
-    "items": [
-      "The instructions and build number wait until the opening finishes."
-    ]
-  },
-  {
-    "build": "0.40",
-    "items": [
-      "The opening swoop takes 12 seconds."
-    ]
-  },
-  {
-    "build": "0.39",
-    "items": [
-      "A longer pause and a slower opening."
-    ]
-  },
-  {
-    "build": "0.38",
-    "items": [
-      "The pond opens with a swoop from the pulled-back view."
-    ]
-  },
-  {
-    "build": "0.37",
-    "items": [
-      "Lily pads, cattails, irises and rushes around the bank."
-    ]
-  },
-  {
-    "build": "0.36",
-    "items": [
-      "Up to six piles of food at once."
-    ]
-  },
-  {
-    "build": "0.35",
-    "items": [
-      "A bigger pond seen through a window, twice the koi, and lily pads that are jostled as fish pass."
-    ]
-  },
-  {
-    "build": "0.34",
-    "items": [
-      "Faster and smoother."
-    ]
-  },
-  {
-    "build": "0.33",
-    "items": [
-      "More lifelike dragonfly flight."
-    ]
-  },
-  {
-    "build": "0.32",
-    "items": [
-      "Dragonflies stay longer on blooms."
-    ]
-  },
-  {
-    "build": "0.31",
-    "items": [
-      "Five more koi.",
-      "More dragonflies, which sometimes settle on the blooms."
-    ]
-  },
-  {
-    "build": "0.30",
-    "items": [
-      "A soft yellow clock on the sun, with one outline round the hands."
-    ]
-  },
-  {
-    "build": "0.29",
-    "items": [
-      "A bigger clock pad; the clock moves to the sun when the view tilts."
-    ]
-  },
-  {
-    "build": "0.28",
-    "items": [
-      "The clock is now a lily pad, with a second hand."
-    ]
-  },
-  {
-    "build": "0.27",
-    "items": [
-      "A softer clock face."
-    ]
-  },
-  {
-    "build": "0.26",
-    "items": [
-      "The clock stays upright; the name is Koi Pond."
-    ]
-  },
-  {
-    "build": "0.25",
-    "items": [
-      "The clock could be moved, resized, closed and recoloured."
-    ]
-  },
-  {
-    "build": "0.24",
-    "items": [
-      "A Zen clock on the water."
-    ]
-  },
-  {
-    "build": "0.23",
-    "items": [
-      "Two styles of music, one chosen at random."
-    ]
-  },
-  {
-    "build": "0.22",
-    "items": [
-      "Sound plays with an iPhone in silent mode; a splash as a frog hops to its pad."
-    ]
-  },
-  {
-    "build": "0.21",
-    "items": [
-      "Splashes for thrashing tails and a plop for frogs."
-    ]
-  },
-  {
-    "build": "0.20",
-    "items": [
-      "The music swells at feeding time."
-    ]
-  },
-  {
-    "build": "0.19",
-    "items": [
-      "Tea garden music."
-    ]
-  },
-  {
-    "build": "0.18",
-    "items": [
-      "Fixed the view after turning the phone."
-    ]
-  },
-  {
-    "build": "0.17",
-    "items": [
-      "A koi icon."
-    ]
-  },
-  {
-    "build": "0.16",
-    "items": [
-      "Softer trees and a weeping willow."
-    ]
-  },
-  {
-    "build": "0.15",
-    "items": [
-      "Woodland fades to the horizon."
-    ]
-  },
-  {
-    "build": "0.14",
-    "items": [
-      "Forest to the horizon."
-    ]
-  },
-  {
-    "build": "0.13",
-    "items": [
-      "Lily stems fade into the water."
-    ]
-  },
-  {
-    "build": "0.12",
-    "items": [
-      "The pond gets an edge, garden, trees, horizon and sun, seen as the view tilts."
-    ]
-  },
-  {
-    "build": "0.11",
-    "items": [
-      "Lily pads stay put when the screen changes size, so no frog is left sitting on nothing."
-    ]
-  },
-  {
-    "build": "0.10",
-    "items": [
-      "Frogs brightened a little."
-    ]
-  },
-  {
-    "build": "0.9",
-    "items": [
-      "Frogs half the size and darker."
-    ]
-  },
-  {
-    "build": "0.8",
-    "items": [
-      "Lily stems, two frogs and visiting dragonflies; shadows removed."
-    ]
-  },
-  {
-    "build": "0.7",
-    "items": [
-      "Lily pads, some in flower."
-    ]
-  },
-  {
-    "build": "0.6",
-    "items": [
-      "The koi stay mostly on screen."
-    ]
-  },
-  {
-    "build": "0.5",
-    "items": [
-      "The koi no longer swim through each other."
-    ]
-  },
-  {
-    "build": "0.4",
-    "items": [
-      "Six more small koi, eighteen in all."
-    ]
-  },
-  {
-    "build": "0.3",
-    "items": [
-      "Lifelike, moving fins."
-    ]
-  },
-  {
-    "build": "0.2",
-    "items": [
-      "Koi swim at different depths, rise to feed, then scatter."
-    ]
-  },
-  {
-    "build": "0.1",
-    "items": [
-      "First 3D pond: koi with real body depth, a view that swoops between overhead and low, and tap to feed."
-    ]
-  },
-  {
-    "build": "Flat 0.1 to 0.3 (12-28)",
-    "items": [
-      "The first, flat pond: full screen with about a dozen koi of different sizes, then an angled view from 30 degrees above the water. (Only 0.3 was kept, so these are not split by build.)"
-    ]
-  }
+ {
+  "build": "0.51",
+  "items": [
+   "Richer koi colour: warmer light on the fish and more saturation",
+   "Koi below the surface keep their colour and solidity, fading much more gently with depth"
+  ]
+ },
+ {
+  "build": "0.50",
+  "items": [
+   "After an update, a box says Updated, with the build number and OK."
+  ]
+ },
+ {
+  "build": "0.49",
+  "items": [
+   "An open pond checks for a newer build and offers to update."
+  ]
+ },
+ {
+  "build": "0.48",
+  "items": [
+   "Now and then, a long chase of 5 to 10 seconds."
+  ]
+ },
+ {
+  "build": "0.47",
+  "items": [
+   "Fins sweep back instead of forward; the nose and feeding mouth show properly."
+  ]
+ },
+ {
+  "build": "0.46",
+  "items": [
+   "A darting koi folds its fins back, then flares them to brake."
+  ]
+ },
+ {
+  "build": "0.45",
+  "items": [
+   "New flowing fins with fine rays, in each fish’s own colours, and a longer forked tail."
+  ]
+ },
+ {
+  "build": "0.44",
+  "items": [
+   "Darts and chases only use a koi you can see."
+  ]
+ },
+ {
+  "build": "0.43",
+  "items": [
+   "Darts and chases every 15 to 80 seconds.",
+   "Triple tap the clock for one at once.",
+   "Koi no longer poke through the lily pads."
+  ]
+ },
+ {
+  "build": "0.42",
+  "items": [
+   "Now and then a koi darts off, or another chases it."
+  ]
+ },
+ {
+  "build": "0.41",
+  "items": [
+   "The instructions and build number wait until the opening finishes."
+  ]
+ },
+ {
+  "build": "0.40",
+  "items": [
+   "The opening swoop takes 12 seconds."
+  ]
+ },
+ {
+  "build": "0.39",
+  "items": [
+   "A longer pause and a slower opening."
+  ]
+ },
+ {
+  "build": "0.38",
+  "items": [
+   "The pond opens with a swoop from the pulled-back view."
+  ]
+ },
+ {
+  "build": "0.37",
+  "items": [
+   "Lily pads, cattails, irises and rushes around the bank."
+  ]
+ },
+ {
+  "build": "0.36",
+  "items": [
+   "Up to six piles of food at once."
+  ]
+ },
+ {
+  "build": "0.35",
+  "items": [
+   "A bigger pond seen through a window, twice the koi, and lily pads that are jostled as fish pass."
+  ]
+ },
+ {
+  "build": "0.34",
+  "items": [
+   "Faster and smoother."
+  ]
+ },
+ {
+  "build": "0.33",
+  "items": [
+   "More lifelike dragonfly flight."
+  ]
+ },
+ {
+  "build": "0.32",
+  "items": [
+   "Dragonflies stay longer on blooms."
+  ]
+ },
+ {
+  "build": "0.31",
+  "items": [
+   "Five more koi.",
+   "More dragonflies, which sometimes settle on the blooms."
+  ]
+ },
+ {
+  "build": "0.30",
+  "items": [
+   "A soft yellow clock on the sun, with one outline round the hands."
+  ]
+ },
+ {
+  "build": "0.29",
+  "items": [
+   "A bigger clock pad; the clock moves to the sun when the view tilts."
+  ]
+ },
+ {
+  "build": "0.28",
+  "items": [
+   "The clock is now a lily pad, with a second hand."
+  ]
+ },
+ {
+  "build": "0.27",
+  "items": [
+   "A softer clock face."
+  ]
+ },
+ {
+  "build": "0.26",
+  "items": [
+   "The clock stays upright; the name is Koi Pond."
+  ]
+ },
+ {
+  "build": "0.25",
+  "items": [
+   "The clock could be moved, resized, closed and recoloured."
+  ]
+ },
+ {
+  "build": "0.24",
+  "items": [
+   "A Zen clock on the water."
+  ]
+ },
+ {
+  "build": "0.23",
+  "items": [
+   "Two styles of music, one chosen at random."
+  ]
+ },
+ {
+  "build": "0.22",
+  "items": [
+   "Sound plays with an iPhone in silent mode; a splash as a frog hops to its pad."
+  ]
+ },
+ {
+  "build": "0.21",
+  "items": [
+   "Splashes for thrashing tails and a plop for frogs."
+  ]
+ },
+ {
+  "build": "0.20",
+  "items": [
+   "The music swells at feeding time."
+  ]
+ },
+ {
+  "build": "0.19",
+  "items": [
+   "Tea garden music."
+  ]
+ },
+ {
+  "build": "0.18",
+  "items": [
+   "Fixed the view after turning the phone."
+  ]
+ },
+ {
+  "build": "0.17",
+  "items": [
+   "A koi icon."
+  ]
+ },
+ {
+  "build": "0.16",
+  "items": [
+   "Softer trees and a weeping willow."
+  ]
+ },
+ {
+  "build": "0.15",
+  "items": [
+   "Woodland fades to the horizon."
+  ]
+ },
+ {
+  "build": "0.14",
+  "items": [
+   "Forest to the horizon."
+  ]
+ },
+ {
+  "build": "0.13",
+  "items": [
+   "Lily stems fade into the water."
+  ]
+ },
+ {
+  "build": "0.12",
+  "items": [
+   "The pond gets an edge, garden, trees, horizon and sun, seen as the view tilts."
+  ]
+ },
+ {
+  "build": "0.11",
+  "items": [
+   "Lily pads stay put when the screen changes size, so no frog is left sitting on nothing."
+  ]
+ },
+ {
+  "build": "0.10",
+  "items": [
+   "Frogs brightened a little."
+  ]
+ },
+ {
+  "build": "0.9",
+  "items": [
+   "Frogs half the size and darker."
+  ]
+ },
+ {
+  "build": "0.8",
+  "items": [
+   "Lily stems, two frogs and visiting dragonflies; shadows removed."
+  ]
+ },
+ {
+  "build": "0.7",
+  "items": [
+   "Lily pads, some in flower."
+  ]
+ },
+ {
+  "build": "0.6",
+  "items": [
+   "The koi stay mostly on screen."
+  ]
+ },
+ {
+  "build": "0.5",
+  "items": [
+   "The koi no longer swim through each other."
+  ]
+ },
+ {
+  "build": "0.4",
+  "items": [
+   "Six more small koi, eighteen in all."
+  ]
+ },
+ {
+  "build": "0.3",
+  "items": [
+   "Lifelike, moving fins."
+  ]
+ },
+ {
+  "build": "0.2",
+  "items": [
+   "Koi swim at different depths, rise to feed, then scatter."
+  ]
+ },
+ {
+  "build": "0.1",
+  "items": [
+   "First 3D pond: koi with real body depth, a view that swoops between overhead and low, and tap to feed."
+  ]
+ },
+ {
+  "build": "Flat 0.1 to 0.3 (12-28)",
+  "items": [
+   "The first, flat pond: full screen with about a dozen koi of different sizes, then an angled view from 30 degrees above the water. (Only 0.3 was kept, so these are not split by build.)"
+  ]
+ }
 ]
