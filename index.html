@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.31 · 2026-12-29</div>
+<div class="note" id="build">build 0.32 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -754,6 +754,8 @@ const FLIES = [8, 17, 34, 52].map((first, i) => ({ on: false, until: first, pos:
 /** where one sits on a bloom: on its yellow heart (the same place and size padMesh gives the flower) */
 function bloomSeat(p){ const R = Math.max(6, p.r*0.74), c = Math.cos(p.at[3]), s = Math.sin(p.at[3]), fx = -p.r*0.28, fz = p.r*0.12;
   return [p.at[0] + c*fx - s*fz, p.at[1] + 1.7 + R*0.4, p.at[2] + s*fx + c*fz]; }
+/** how long on a bloom: 5s to 2min, on a falling exponential (half are under 23s, about one in ten passes a minute) */
+const bloomStay = u => 5 - 26*Math.log(1 - u*(1 - Math.exp(-115/26)));
 const spot = () => { const z = between(VIEW.z0 + 10, VIEW.z1 - 10); return [between(-1, 1)*(halfWide(z) - 6), between(12, 24), z]; };
 function fliesLive(t, dt){
   let busy = false;
@@ -765,7 +767,7 @@ function fliesLive(t, dt){
     const step = Math.min(far, Math.min(95, far*4 + 6)*dt); if(far > 0.01){ d.pos[0] += dx/far*step; d.pos[1] += dy/far*step; d.pos[2] += dz/far*step; }
     if(far > 4) d.yaw += angleTo(d.yaw, Math.atan2(dz, dx))*Math.min(1, 9*dt);
     d.resting = !!d.perch && far < 0.6;
-    if(far < 1 && !d.hold) d.hold = t + (d.perch ? between(3, 7) : between(0.5, 2.2));
+    if(far < 1 && !d.hold) d.hold = t + (!d.perch ? between(0.5, 2.2) : d.perch.flower === null ? between(3, 7) : bloomStay(Math.random()));
     if(d.going){ if(Math.abs(d.pos[0]) > HW*1.65){ d.on = false; d.until = t + between(15, 55); } }
     else if(d.hold && t > d.hold){ d.hold = 0; d.perch = null;
       if(t > d.leave){ d.going = true; d.to = [offEdge(0)[0], 26, d.pos[2] + between(-60, 60)]; }
@@ -1146,7 +1148,7 @@ function drawClock(){
   const ink = sun ? SUN_COLOURS[sunColour] : '#ffffff', dark = sun && sunColour >= 2;
   // half the stroke is hidden under the fill. On the sun a soft grey, so the rim doesn't cut into the glow
   g.lineWidth = sun ? 2.4 : 2; g.lineJoin = 'round';
-  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(150,132,80,0.24)';
+  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(138,121,78,0.38)';
   g.beginPath(); parts.forEach(trace); g.stroke();
   g.fillStyle = ink; for(const pts of parts){ g.beginPath(); trace(pts); g.fill(); }
 }

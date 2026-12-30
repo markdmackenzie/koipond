@@ -42,7 +42,7 @@ function drawClock(){
   const ink = sun ? SUN_COLOURS[sunColour] : '#ffffff', dark = sun && sunColour >= 2;
   // half the stroke is hidden under the fill. On the sun a soft grey, so the rim doesn't cut into the glow
   g.lineWidth = sun ? 2.4 : 2; g.lineJoin = 'round';
-  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(150,132,80,0.24)';
+  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(138,121,78,0.38)';
   g.beginPath(); parts.forEach(trace); g.stroke();
   g.fillStyle = ink; for(const pts of parts){ g.beginPath(); trace(pts); g.fill(); }
 }

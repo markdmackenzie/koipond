@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.31, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.32, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -83,3 +83,6 @@ Clock pad's notch fixed at 12 o'clock (no rotational sway). Both clocks: one out
 ## 0.31 (test build, not public)
 Second hand ends at the hub; sun clock rim much fainter. Five more koi. Dragonflies: four (max three at once), away 15-55s, and they sit on the heart of a bloom (`bloomSeat`) as well as on bare leaves.
 Fixed an older bug: a departing dragonfly aimed at 1.7×HW but was only retired past 3.5×HW, so it parked off screen and never came back.
+
+## 0.32 (test build, not public)
+Sun clock rim a bit stronger (0.38 alpha). A dragonfly on a bloom stays 5s to 2min, weighted to the short end (`bloomStay`); bare leaves still 3-7s.
