@@ -151,8 +151,8 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - Restores the underwater look on top of 0.51's colour: vertex sway for koi (body VS, `under > 0`), ripple dappling and highlights, mild cool filter and water mix growing with depth. Keep saturation; Marco likes it.
 - The stray `test-0.18` branch was deleted by Marco; `main` is the only branch on GitHub.
 
-## Build 0.53 (test link only; public is 0.52)
+## Build 0.53 (published as part of 0.54)
 - `jostle()` sets `p.hit = [x, z]` when a koi really brushes a pad (strength > 0.08); a sitting frog then jumps at once, facing away from the fish.
 
-## Build 0.54 (test link only; public is 0.52)
+## Build 0.54 (published; public is 0.54)
 - `eyeSkin()` + `orb()` replace the plain dark eye balls; Marco sent a close-up photo of a koi eye as reference. He also asked us to keep an eye on whether 0.53 makes the frogs too jumpy.
