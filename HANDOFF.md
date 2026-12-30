@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.41, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
+Current: **build 0.42, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.41** (0.34-0.37, then 0.38-0.41, each published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -115,3 +115,6 @@ Swoop lengthened to 12 s (hold stays 1.5 s).
 
 ## 0.41 (published with 0.41)
 The hint and build label stay hidden until the opening ends, fade in 2 s later and leave after 6 s (`endIntro`).
+
+## 0.42 (test build, not public)
+Occasional bursts (`bursts`, `dart`, `Pond.chase`): every 40-80 s one koi on screen darts and coasts; about one time in four a neighbour chases it for 3-4.5 s. Not while feeding.

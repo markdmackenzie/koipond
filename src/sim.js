@@ -26,7 +26,8 @@
           up: 0 down in the water → 1 at the surface; gape: how far the mouth is open. route(d): d units back from the nose */
       swim(i, route, len, vr, now, dt){ const sims = this._sim || (this._sim = {}), N = 24; let s = sims[i];
         const mine = (this._food || []).filter(f => f.own === i && now - f.born > [0.5, 1.1, 0.7, 1.4, 0.15, 0.3, 0.9, 0.6, 1.2][i % 9]), small = FISH[i].len < 24, o = OFF[i];
-        if(!s){ if(!mine.length) return { path: route, up: 0, gape: 0 };
+        const chase = this.chase && this.chase.who === i ? this.chase : null;
+        if(!s){ if(!mine.length && !chase) return { path: route, up: 0, gape: 0 };
           const pts = []; for(let j = 0; j <= N; j++) pts.push(route(j*len*1.3/N));
           const a = route(1.5); s = sims[i] = { p: pts, h: Math.atan2(pts[0][1] - a[1], pts[0][0] - a[0]), sp: Math.max(5, vr), rest: 0, gulp: -9, up: 0, gape: 0, w: 0 }; }
         let [x, y] = s.p[0];
@@ -37,13 +38,15 @@
           let best = mine[0]; for(const f of mine){ const e = Math.hypot(f.x - x - o.x, f.y - y - o.z); if(e < near){ near = e; best = f; } }
           goal = [best.x - o.x, best.y - o.z]; speed = Math.min(vmax*(near > 90 ? 1.7 : 1), 6 + near);   // hurries when the food is far off
           if(near < 5 && now > s.rest){ this._food.splice(this._food.indexOf(best), 1); s.rest = now + 0.9; s.gulp = now; this.splash(best.x, best.y, s.h + (Math.random() - 0.5)*2.4, now, small ? 0.25 : 0.45); } }
+        else if(chase){ s.w = 0; s.idle = 0; goal = [chase.at[0] - o.x, chase.at[1] - o.z];      // after the other one's tail
+          speed = Math.min(vmax*2.4, 14 + 1.5*Math.hypot(goal[0] - x, goal[1] - y)); }
         else { const gap = Math.hypot(H[0] - x, H[1] - y), along = (H[0] - x)*Math.cos(th) + (H[1] - y)*Math.sin(th);
           goal = route(-12); speed = Math.max(vr*0.45, Math.min(16, gap > 22 ? vmax : vr + along*0.8 + 0.3*gap));
           s.idle = (s.idle || 0) + dt;
           if(s.w || s.idle > 20 || (gap < 6 && Math.abs(wrap(th - s.h)) < 0.6 && s.up < 0.08)) s.w += dt/2.5;      // on course again: melt into the route
           if(s.w >= 1){ delete sims[i]; return { path: route, up: 0, gape: 0 }; } }
               // near the rim: turn back
-        const most = (near < 14 ? 4.5 : 2.8)*dt, turn = Math.max(-most, Math.min(most, wrap(Math.atan2(goal[1] - y, goal[0] - x) - s.h)));
+        const most = (near < 14 || chase ? 4.5 : 2.8)*dt, turn = Math.max(-most, Math.min(most, wrap(Math.atan2(goal[1] - y, goal[0] - x) - s.h)));
         s.h += turn;
         s.sp += (speed - s.sp)*Math.min(1, 2.5*dt); x += Math.cos(s.h)*s.sp*dt; y += Math.sin(s.h)*s.sp*dt;
         // up to the surface near its food, and back down afterwards; the mouth opens as it closes in, then chews

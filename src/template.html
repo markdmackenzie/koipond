@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.41 · 2026-12-29</div>
+<div class="note" id="build">build 0.42 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -812,6 +812,31 @@ function disperse(n, a, x, y, t){
   if(Math.random() < 0.5) f.v = -f.v;
   DEPTH[n].want = between(MIN_DEEP, MAX_DEEP); DEPTH[n].next = t + between(12, 30);
 }
+/* ---------- now and then, a burst: one koi darts off and coasts down again, or more rarely chases another ---------- */
+const DART = FISH.map(() => ({ at: -99, far: 0, done: 0 })), DART_K = 0.4;
+let nextBurst = null;
+/** how much farther along its route fish n is than it would be: a quick start, then a long coast */
+function dashed(n, t){ const d = DART[n], u = (t - d.at)/DART_K;
+  return d.done + (u > 0 ? d.far*(1 - (1 + u)*Math.exp(-Math.min(u, 40))) : 0); }
+function dart(n, t, far){ const d = DART[n]; d.done = dashed(n, t); d.at = t; d.far = far; }
+/** called once a frame with where everyone was last frame */
+function bursts(t){
+  if(nextBurst === null) nextBurst = t + between(40, 80);
+  const c = Pond.chase;
+  if(c){ const lead = HEADS[c.of];
+    if(t > c.until || !lead || (Pond._food || []).length){ DEPTH[c.who].leave = t; Pond.chase = null; }      // off it goes on a new course
+    else { c.at = lead.tail; DEPTH[c.who].want = DEPTH[c.of].at; if(!c.again && t > c.until - 1.6){ c.again = true; dart(c.of, t, between(35, 55)); } } }
+  if(t < nextBurst) return;
+  if((Pond._food || []).length || Object.keys(Pond._sim || {}).length){ nextBurst = t + 8; return; }      // not while they're feeding
+  const shown = FISH.map((f, n) => n).filter(n => HEADS[n] && HEADS[n].seen);
+  if(!shown.length){ nextBurst = t + 2; return; }
+  const n = shown[Math.floor(Math.random()*shown.length)], a = HEADS[n].nose;
+  const near = shown.filter(i => i !== n).map(i => [Math.hypot(HEADS[i].nose[0] - a[0], HEADS[i].nose[1] - a[1]), i]).sort((p, q) => p[0] - q[0])[0];
+  if(Math.random() < 0.25 && near && near[0] < 140){ dart(n, t, between(70, 100)); Pond.chase = { who: near[1], of: n, at: HEADS[n].tail, until: t + between(3, 4.5) }; }
+  else dart(n, t, between(60, 100));
+  nextBurst = t + between(40, 80);
+}
+const HEADS = [];
 /** before fish n swims: notice when it has finished its flakes, and after a short linger send it away */
 function mood(n, t){
   const d = DEPTH[n], s = (Pond._sim || {})[n], has = (Pond._food || []).some(f => f.own === n);
@@ -1054,7 +1079,8 @@ function render(){
   if(intro) playIntro(t);
   elev += (want - elev)*Math.min(1, 9*dt); if(Math.abs(want - elev) < 0.05) elev = want;
   cam = camera();
-  const list = FISH.map((f, n) => { const route = d => oval(n, t*f.v + n*97 - Math.sign(f.v)*d);
+  bursts(t);
+  const list = FISH.map((f, n) => { const route = d => oval(n, t*f.v + n*97 + Math.sign(f.v)*(dashed(n, t) - d));
     const hungry = mood(n, t), m = Pond.swim(n, route, f.len, Math.abs(f.v), t, dt);
     m.depth = depthOf(n, hungry, m.up, f.len*0.09, t, dt);
     stir(n, m, t, dt);
@@ -1066,6 +1092,7 @@ function render(){
   const frogs = FROGS.filter(f => f.state !== 'away').map(f => frogMesh(f, t)), flies = FLIES.filter(d => d.on).map(d => flyMesh(d, t));
   const meshes = [];
   list.forEach(({ m }, n) => { const L = FISH[n].len*1.15, [x, z] = m.path(L*0.5), s = seen(x, -m.depth, z, L*0.8);
+    HEADS[n] = { nose: m.path(0), tail: m.path(FISH[n].len), seen: !!s };
     if(s) meshes.push(fishMesh(n, m, t, s*L < 34 ? 0.45 : s*L < 75 ? 0.7 : 1)); });      // by its length on screen
   gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
@@ -1097,7 +1124,7 @@ function render(){
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
   gl.depthMask(true); gl.uniform1f(body.u.dry, 0);
-  return hopping || flying || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
+  return hopping || flying || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
 }
 /** what shows from overhead is where the koi live; the pond's edge lies well outside it */
 function measureView(){
