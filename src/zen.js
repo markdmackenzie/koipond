@@ -47,12 +47,23 @@ function drawClock(){
   g.fillStyle = ink; for(const pts of parts){ g.beginPath(); trace(pts); g.fill(); }
 }
 
-// on the sun, a tap on the clock changes its colour (a drag that starts there still tilts the view)
+/* Taps on the clock's centre. Three in quick succession set off a dart or a chase at once (a secret). On the sun each
+   tap also changes the colour, and a triple tap puts it back. On the leaf they drop no food. */
+function clockSpot(){
+  const sun = sunDial(); if(sun) return { sun: true, x: sun.x, y: sun.y, r: Math.max(32, sun.R) };
+  const p = clockLeaf(); if(!p) return null;
+  const [x, y] = onLeaf(p, 0, 0), [ex, ey] = onLeaf(p, 100, 0);
+  return { x, y, r: Math.max(30, 0.55*Math.hypot(ex - x, ey - y)) };
+}
+let taps = 0, tapped = 0, before = 0;
 canvas.addEventListener('pointerup', e => {
-  const sun = cam && sunDial(); if(!sun || !drag || e.pointerId !== drag.id || drag.moved) return;
-  if(Math.hypot(e.clientX - sun.x, e.clientY - sun.y) > Math.max(32, sun.R)) return;
+  if(!cam || !drag || e.pointerId !== drag.id || drag.moved) return;
+  const spot = clockSpot(); if(!spot || Math.hypot(e.clientX - spot.x, e.clientY - spot.y) > spot.r){ taps = 0; return; }
   e.stopImmediatePropagation(); drag = null;
-  sunColour = (sunColour + 1) % SUN_COLOURS.length;
+  const now = e.timeStamp; taps = now - tapped < 600 ? taps + 1 : 1; tapped = now;
+  if(taps === 1) before = sunColour;
+  if(spot.sun) sunColour = (sunColour + 1) % SUN_COLOURS.length;
+  if(taps === 3){ taps = 0; sunColour = before; burstNow(); }
   try{ localStorage.setItem('koipond.clock', JSON.stringify({ tint: sunColour })); }catch(_){}
   drawClock(); kick();
 }, true);
