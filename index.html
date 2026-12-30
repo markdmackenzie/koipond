@@ -32,8 +32,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.49 · 2026-12-29</div>
-<div id="upd" role="alertdialog" aria-label="Update"><div><h2>UPDATE READY</h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
+<div class="note" id="build">build 0.50 · 2026-12-29</div>
+<div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1388,18 +1388,26 @@ else { const el = document.getElementById('hint'); el.textContent = 'This browse
    GitHub Pages and the phone both cache the page, so: 5 s after the opening (or after coming back), and every 10
    minutes, fetch version.json past every cache. If the site has another build, ask: Update or Later. */
 { const BUILD = document.getElementById('build').textContent.match(/\d+\.\d+/)[0], card = document.getElementById('upd');
-  let want = null, put_off = null, last = 0, since = 0, due = true;
+  let want = null, put_off = null, last = 0, since = 0, due = true, done = false;
+  const later = document.getElementById('updLater'), go = document.getElementById('updGo');
+  function show(title, build, yes, ask){ document.getElementById('updTitle').textContent = title; document.getElementById('updWhat').textContent = 'Koi Pond ' + build;
+    go.textContent = yes; later.style.display = ask ? '' : 'none'; card.classList.add('open'); }
+  // on another build than last time, however that came about? say so, with just an OK
+  let fresh = false;
+  try{ const had = localStorage.getItem('koipond.lastBuild'); fresh = !!had && had !== BUILD; localStorage.setItem('koipond.lastBuild', BUILD); }catch(_){}
   async function check(){
-    if(location.protocol === 'file:' || document.hidden || Date.now() - last < 30000) return;
+    if(location.protocol === 'file:' || document.hidden || fresh || done || Date.now() - last < 30000) return;
     last = Date.now();
     try{ const r = await fetch('version.json?check=' + Date.now(), { cache: 'no-store' }); if(!r.ok) return;
       const v = String((await r.json()).build).match(/^\d+\.\d+/); if(!v) return;
       want = v[0] !== BUILD && v[0] !== put_off ? v[0] : null;
-      if(want){ document.getElementById('updWhat').textContent = 'Koi Pond ' + want; card.classList.add('open'); } }catch(_){}      // (offline, or a preview that blocks it)
+      if(want) show('UPDATE READY', want, 'Update', true); }catch(_){}      // (offline, or a preview that blocks it)
   }
-  document.getElementById('updLater').addEventListener('click', () => { put_off = want; card.classList.remove('open'); });
-  document.getElementById('updGo').addEventListener('click', () => location.replace(location.pathname + '?v=' + want));
-  setInterval(() => { if(document.hidden || intro){ since = 0; return; } if(!since) since = Date.now(); if(due && Date.now() - since >= 5000){ due = false; last = 0; check(); } }, 500);
+  later.addEventListener('click', () => { put_off = want; card.classList.remove('open'); });
+  go.addEventListener('click', () => { if(done){ done = false; card.classList.remove('open'); } else location.replace(location.pathname + '?v=' + want); });
+  setInterval(() => { if(document.hidden || intro){ since = 0; return; } if(!since) since = Date.now();
+    if(fresh && Date.now() - since >= 2000){ fresh = false; done = true; show('UPDATED', BUILD, 'OK', false); }
+    if(due && !fresh && !done && Date.now() - since >= 5000){ due = false; last = 0; check(); } }, 500);
   setInterval(check, 10*60000);
   document.addEventListener('visibilitychange', () => { since = 0; due = true; });
 }

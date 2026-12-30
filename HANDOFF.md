@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.49, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
+Current: **build 0.50, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.48** (0.34-0.37, 0.38-0.41, 0.42-0.47, then 0.48).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -20,7 +20,8 @@ Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 | `index.html` | built app (don't edit by hand) |
 | `src/template.html` | page, rendering, fish meshes, lilies, frogs, dragonflies, garden, camera, input |
 | `src/sim.js` | 2D swim, feed, splash and flake code taken from Sky Clock 10.39 (`ClockStyles` `id:'koi'`), patched so feeding fish allow for their avoidance nudge; goes where `/*SIM*/` is |
-| `build.py` | builds `index.html` |
+| `build.py` | builds `index.html` and `version.json` |
+| `changes.json` | what changed in each build, newest first. Add an entry with every build. Deliberately not shown in the app (no What's new or history button) |
 | `flat/index.html` | the earlier flat (not 3D) build 0.3, kept for comparison |
 | `tools/*.js` | headless Chromium checks (need Node and Playwright): `overlap`, `vis` (on screen), `resize` (frogs stay on leaves), `far` (feeding at the pond's far parts) |
 
@@ -139,3 +140,6 @@ One burst in eight is a long chase of 5-10 s: the leader is steered between poin
 
 ## 0.49 (test build, not public)
 Update check as in Sky Clock (Marco's request, wanted at least during development, may be removed later; the one exception to "no network calls"): `version.json` is written by `build.py` and MUST be committed with every publish. 5 s after the opening or a return, and every 10 min, an open pond on another build asks Update / Later.
+
+## 0.50 (test build, not public)
+After an update (stored `koipond.lastBuild` differs) an UPDATED card with only OK shows 2 s after the opening. Marco does not want Sky Clock's What's new / Full history path for now; keep `changes.json` current in case.
