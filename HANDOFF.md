@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
-Current: **build 0.33, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33**.
+Current: **build 0.34, 2026-12-29** (shown on screen for a few seconds at start).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34 is a test build).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -90,3 +90,10 @@ Sun clock rim a bit stronger (0.38 alpha). A dragonfly on a bloom stays 5s to 2m
 
 ## 0.33 (public)
 Dragonfly flight made more lifelike (`wing`, `newLeg`): pivot while hovering, then a brief surge; some short hops slip sideways; longer flights often curve; irregular hover jitter replaces the regular bob.
+
+## 0.34 (test build, not public): speed
+Koi meshes are indexed and fins sampled once per point (JS per frame about a third of before on a headless test); steady refresh-locked pacing (60 fps when anything moves quickly, else 30); at most ~2.6 million canvas pixels (only large tablets and screens are affected); splash texture 1100px. Awaiting Marco's check on iPad.
+
+## To do (Marco, 2026-12-29), after the speed check
+1. Lily pads get jostled as fish swim by (today only fish coming up to feed push them).
+2. About double the fish (23 now), and make the overhead view a window onto a larger pond: fish swim on and off screen, so a favourite can be gone for a while and come back. Pond should feel fuller.

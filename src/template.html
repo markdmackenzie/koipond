@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.33 · 2026-12-29</div>
+<div class="note" id="build">build 0.34 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -372,6 +372,7 @@ function setup(){
        vec4 m = vec4(0.0); vec2 q = w/(2.0*half_) + 0.5; if(q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) m = texture2D(marks, q);
        gl_FragColor = vec4(vec3(0.84,0.95,0.98)*a*(1.0 - m.a) + m.rgb, a + m.a - a*m.a);      // premultiplied
      }`, ['p']);
+  elements = gl.createBuffer();
   quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
   ribbon = gl.createBuffer();
   const small = canv(256, 256); small.getContext('2d').drawImage(Pond.tile(), 0, 0, 256, 256);
@@ -500,7 +501,7 @@ function tube(out, pts, radii, sides){
   const ring = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     const s = unit(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), u = cross(s, d), r = radii[i];
     return Array.from({ length: sides + 1 }, (_, j) => { const th = j/sides*Math.PI*2, nr = add(add([0, 0, 0], s, Math.cos(th)), u, Math.sin(th)); return [...add(p, nr, r), ...nr, j/sides, i/(pts.length - 1)*0.5]; }); });
-  for(let i = 0; i + 1 < pts.length; i++) for(let j = 0; j < sides; j++) out.push(...ring[i][j], ...ring[i + 1][j], ...ring[i][j + 1], ...ring[i][j + 1], ...ring[i + 1][j], ...ring[i + 1][j + 1]);
+  for(let i = 0; i + 1 < pts.length; i++) for(let j = 0; j < sides; j++) { put(out, ring[i][j]); put(out, ring[i + 1][j]); put(out, ring[i][j + 1]); put(out, ring[i][j + 1]); put(out, ring[i + 1][j]); put(out, ring[i + 1][j + 1]); }
 }
 function ellipsoid(out, c, r, nu, nv){
   grid(out, nu, nv, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, d = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)];
@@ -667,7 +668,7 @@ function fliesLive(t, dt){
   let busy = false;
   for(const d of FLIES){
     if(!d.on){ if(t < d.until || FLIES.filter(o => o.on).length >= 3) continue; const s = spot(), [x] = offEdge(0); d.on = true; d.pos = [x*2.2, 40, s[2]]; d.leg = null; d.jit = null; d.yaw = Math.atan2(0, -x); d.to = s; d.hold = 0; d.leave = t + between(14, 28); d.going = false; d.perch = null; }
-    busy = true;
+    if(!d.resting && Math.abs(d.pos[0]) < HW*1.2) busy = true;      // on the wing and in sight
     if(d.perch){ d.to = d.perch.flower === null ? [d.perch.at[0], d.perch.at[1] + 1.4, d.perch.at[2]] : bloomSeat(d.perch); }
     const far = wing(d, t, dt);
     d.resting = !!d.perch && far < 0.6;
@@ -699,12 +700,18 @@ function flyMesh(d, t){
 /* ---------- meshes, rebuilt each frame ---------- */
 /** a grid of (cols+1)×(rows+1) points from fn(i/cols, j/rows) → [x,y,z, nx,ny,nz, u,v], appended to out as triangles */
 function grid(out, cols, rows, fn){
-  const pts = []; for(let i = 0; i <= cols; i++){ const c = []; for(let j = 0; j <= rows; j++) c.push(fn(i/cols, j/rows)); pts.push(c); }
-  for(let i = 0; i < cols; i++) for(let j = 0; j < rows; j++) for(const p of [pts[i][j], pts[i+1][j], pts[i][j+1], pts[i][j+1], pts[i+1][j], pts[i+1][j+1]]) out.push(...p);
+  const n = rows + 1, pts = new Array((cols + 1)*n); for(let i = 0; i <= cols; i++) for(let j = 0; j <= rows; j++) pts[i*n + j] = fn(i/cols, j/rows);
+  // a mesh that keeps an index (the koi) holds each point once and lists its triangles; others repeat the points
+  if(out.idx){ const base = out.length/8; for(const p of pts) put(out, p);
+    for(let i = 0; i < cols; i++) for(let j = 0; j < rows; j++){ const a = base + i*n + j, b = a + n; out.idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    return; }
+  for(let i = 0; i < cols; i++) for(let j = 0; j < rows; j++){ const a = i*n + j, b = a + n; put(out, pts[a]); put(out, pts[b]); put(out, pts[a + 1]); put(out, pts[a + 1]); put(out, pts[b]); put(out, pts[b + 1]); }
 }
+/** one vertex: eight numbers (spreading them is several times slower, and this runs a hundred thousand times a frame) */
+const put = (out, p) => { out.push(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]); };
 const add = (a, b, s) => [a[0] + b[0]*s, a[1] + b[1]*s, a[2] + b[2]*s];
 const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
-const unit = a => { const m = Math.hypot(...a) || 1; return [a[0]/m, a[1]/m, a[2]/m]; };
+const unit = a => { const m = Math.sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2]) || 1; return [a[0]/m, a[1]/m, a[2]/m]; };
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 /* ---------- depth, and where each one goes after eating ---------- */
 const MIN_DEEP = 6, MAX_DEEP = 76;
@@ -823,6 +830,7 @@ function fishMesh(n, m, t){
   const half = q => q < 0.24 ? R*(0.3 + 0.7*Math.pow(Math.sin(Math.PI/2*q/0.24), 0.75))*(q < 0.02 ? 0.55 + q/0.02*0.45 : 1)
     : R*Math.max(0.17, 1 - 0.83*Math.pow((q - 0.24)/0.66, 1.3));
   const UP = [0, 1, 0], solid = [], thin = [], eyes = [], lips = [];
+  solid.idx = []; thin.idx = []; eyes.idx = [];
   grid(solid, small ? 22 : 34, small ? 14 : 20, (a, b) => { const q = a*0.92, s = at(q), th = (b - 0.5)*Math.PI*2, w = half(q)*(a > 0.985 ? 0.5 : 1), h = w*(q > 0.6 ? 1.02 + (q - 0.6)*1.1 : 1.08);
     const sn = Math.sin(th), cs = Math.cos(th), y = cs*h*(cs > 0 ? 1 : 0.92);
     const p = add(add(s.p, s.side, sn*w), UP, y);
@@ -832,9 +840,12 @@ function fishMesh(n, m, t){
   // close the nose
   { const s = at(0), c = add(s.p, s.fwd, R*0.16), w = half(0)*0.5;
     for(let j = 0; j < 20; j++){ const v = k_ => { const th = (k_/20 - 0.5)*Math.PI*2; return [...add(add(s.p, s.side, Math.sin(th)*w), UP, Math.cos(th)*w), ...unit(add(add(s.fwd, s.side, Math.sin(th)*0.5), UP, Math.cos(th)*0.5)), 0.004, k_/20]; };
-      solid.push(...c, ...s.fwd, 0.002, 0.5, ...v(j), ...v(j + 1)); } }
-  const sheet = (cols, rows, pos) => grid(thin, cols, rows, (a, b) => { const p = pos(a, b), pa = pos(Math.min(1, a + 0.05), b), pb = pos(a, Math.min(1, b + 0.05)), qa = pos(Math.max(0, a - 0.05), b), qb = pos(a, Math.max(0, b - 0.05));
-    return [...p, ...unit(cross([pa[0]-qa[0], pa[1]-qa[1], pa[2]-qa[2]], [pb[0]-qb[0], pb[1]-qb[1], pb[2]-qb[2]])), a, b]; });
+      const at_ = solid.length/8; solid.push(...c, ...s.fwd, 0.002, 0.5, ...v(j), ...v(j + 1)); solid.idx.push(at_, at_ + 1, at_ + 2); } }
+  // a fin: each point is placed once, and its normal is read from its neighbours
+  const sheet = (cols, rows, pos) => { const P = []; for(let i = 0; i <= cols; i++){ P.push([]); for(let j = 0; j <= rows; j++) P[i].push(pos(i/cols, j/rows)); }
+    grid(thin, cols, rows, (a, b) => { const i = Math.round(a*cols), j = Math.round(b*rows), p = P[i][j], pa = P[Math.min(cols, i + 1)][j], qa = P[Math.max(0, i - 1)][j], pb = P[i][Math.min(rows, j + 1)], qb = P[i][Math.max(0, j - 1)];
+      const nr = unit(cross([pa[0]-qa[0], pa[1]-qa[1], pa[2]-qa[2]], [pb[0]-qb[0], pb[1]-qb[1], pb[2]-qb[2]]));
+      return [p[0], p[1], p[2], nr[0], nr[1], nr[2], a, b]; }); };
   const s_ = FIN[n], bend = Math.max(-1.2, Math.min(1.2, s_.turn));
   // tail: the root drives, the soft ends follow late, and the two lobes don't quite agree
   sheet(12, 10, (a, b) => { const e = a*2 - 1, reach = 0.84 + b*(0.27 + 0.2*e*e), s = at(reach), late = s_.tail - b*2.7 - (e > 0 ? 0.5 : 0);
@@ -864,13 +875,18 @@ function fishMesh(n, m, t){
       return [...add(add(c, ring, r), nr, r*0.34), ...nr, 0.5, 0.5]; }); }
   return { n, solid, thin, eyes, lips, fin: rgb(f.fin), depth };
 }
+let scratch = new Float32Array(1 << 16), order = new Uint16Array(1 << 14), elements = null;
 function draw(data, texName, tint, alpha, gloss){
   if(!data.length) return;
-  gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
+  if(data.length > scratch.length) scratch = new Float32Array(data.length*2);
+  scratch.set(data); gl.bindBuffer(gl.ARRAY_BUFFER, ribbon); gl.bufferData(gl.ARRAY_BUFFER, scratch.subarray(0, data.length), gl.STREAM_DRAW);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texName);
   gl.uniform3fv(body.u.tint, tint); gl.uniform1f(body.u.alpha, alpha); gl.uniform1f(body.u.gloss, gloss);
-  gl.drawArrays(gl.TRIANGLES, 0, data.length/8);
+  const idx = data.idx; if(!idx){ gl.drawArrays(gl.TRIANGLES, 0, data.length/8); return; }
+  if(idx.length > order.length) order = new Uint16Array(idx.length*2);
+  order.set(idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order.subarray(0, idx.length), gl.STREAM_DRAW);
+  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
 }
 
 /* ---------- camera ---------- */
@@ -961,7 +977,7 @@ function render(){
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
   gl.depthMask(true); gl.uniform1f(body.u.dry, 0);
-  return hopping || flying || drifting || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
+  return hopping || flying || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
 }
 /** what shows from overhead is where the koi live; the pond's edge lies well outside it */
 function measureView(){
@@ -972,26 +988,29 @@ function measureView(){
   const az_ = Math.atan(Math.tan(LOW_FOV/2)*W/H*0.42), el = 0.102;
   SUN = [Math.sin(az_)*Math.cos(el), Math.sin(el), -Math.cos(az_)*Math.cos(el)];
 }
+/** device pixels per point: the screen's own, up to 2, and never more than about 2.6 million pixels in all */
+const sharpness = (w, h) => Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(2.6e6/(w*h || 1))));
 function size(){
-  W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = canvas.clientWidth; H = canvas.clientHeight; dpr = sharpness(W, H);
   canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
   const tall = H > W, a = Math.min(2, Math.max(W, H)/Math.min(W, H));
   const short = 92, long = short*Math.max(1.25, a); HW = tall ? short : long; HH = tall ? long : short;
-  measureView(); replant(); OX = HW*1.35; OZ = HH*1.35; const s = 1536/Math.max(OX, OZ)/2; marks.width = Math.round(2*OX*s); marks.height = Math.round(2*OZ*s);
+  measureView(); replant(); OX = HW*1.35; OZ = HH*1.35; const s = 1100/Math.max(OX, OZ)/2; marks.width = Math.round(2*OX*s); marks.height = Math.round(2*OZ*s);
   Pond._sim = {}; Pond._food = []; settled = false; for(const o of OFF){ o.x = o.y = o.z = o.vx = o.vy = o.vz = 0; o.head = o.v = null; }
 }
-let timer = 0, raf = 0;
-function frame(){
-  raf = 0; const t0 = performance.now(); let busy = false;
-  fit();
-  try{ busy = render(); drawClock(); }catch(e){ console.error(e); }
-  // 60 a second while the camera moves, 30 at feeding time, 20 when calm
-  if(elev !== want || drag) raf = requestAnimationFrame(frame);
-  else timer = setTimeout(()=>{ raf = requestAnimationFrame(frame); }, Math.max(0, 1000/(busy ? 30 : 20) - (performance.now() - t0) - 8));
+/* Frames are taken evenly from the screen's own refresh: 60 a second while anything moves quickly (the view, a feeding,
+   a frog's leap, a dragonfly on the wing), 30 when there is only drifting and swimming. */
+let raf = 0, shown = 0, quick = false;
+function frame(now){
+  raf = requestAnimationFrame(frame);
+  const step = 1000/(quick || drag || elev !== want ? 60 : 30);
+  if(now - shown < step - 5) return;
+  shown = now; fit();
+  try{ quick = render(); drawClock(); }catch(e){ console.error(e); }
 }
 // iOS can send 'resize' before a rotated page has its new shape, so check the canvas itself
-function fit(){ if(gl && (canvas.clientWidth !== W || canvas.clientHeight !== H || Math.min(2, window.devicePixelRatio || 1) !== dpr)) size(); }
-function kick(){ clearTimeout(timer); if(raf) cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+function fit(){ if(gl && (canvas.clientWidth !== W || canvas.clientHeight !== H || sharpness(canvas.clientWidth, canvas.clientHeight) !== dpr)) size(); }
+function kick(){ shown = 0; if(!raf) raf = requestAnimationFrame(frame); }
 let drag = null;
 canvas.addEventListener('pointerdown', e => { if(e.button > 0 || drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: want, moved: false }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if(!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
