@@ -1,5 +1,11 @@
 [
  {
+  "build": "0.58",
+  "items": [
+   "One of the big koi is now pure white"
+  ]
+ },
+ {
   "build": "0.57",
   "items": [
    "A third fewer koi: 30 instead of 45, for a calmer pond"

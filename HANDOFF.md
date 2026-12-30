@@ -165,3 +165,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.57 (test link only; public is 0.56)
 - Marco asked for 1/3 fewer fish: FISH filtered from 45 to 30 after it is built (every third removed, plus one; `TOP` kept). Feeding still calls the 22 nearest.
+
+## Build 0.58 (test link only; public is 0.56)
+- `FISH[0]` (length 52) is all white, at Marco's request; the count stays 30.
