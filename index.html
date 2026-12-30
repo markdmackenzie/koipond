@@ -11,7 +11,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#4582a8}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.note{position:fixed;left:0;right:0;text-align:center;font:12px -apple-system,Segoe UI,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;transition:opacity 1s;padding:0 16px}
+.note{position:fixed;left:0;right:0;text-align:center;font:12px -apple-system,Segoe UI,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;opacity:0;transition:opacity 1s;padding:0 16px}
 #build{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 #clock{pointer-events:none}
 #sound{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.40 · 2026-12-29</div>
+<div class="note" id="build">build 0.41 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1150,7 +1150,13 @@ function surfaceMarks(t){
 
 /* ---------- the opening: hold on the pulled-back view, then swoop in and settle overhead ---------- */
 const HOLD = 1.5, SWOOP = 12;
-let intro = { from: null, at: 0, prev: 0 };
+let intro = { from: null, at: 0, prev: 0 }, swiped = false;
+/** the opening is over (landed, or taken over): two seconds later the words fade in, stay a while and go */
+function endIntro(){
+  if(!intro) return; intro = null;
+  const fade = o => { for(const id of swiped ? ['build'] : ['build', 'hint']) document.getElementById(id).style.opacity = o; };
+  setTimeout(() => { fade(1); setTimeout(() => fade(0), 6000); }, 2000);
+}
 /** the lowest view that still keeps the clock on its leaf: a degree short of where it would jump to the sun */
 function introStart(){
   const was = [elev, cam]; let e = 90;
@@ -1164,7 +1170,7 @@ function playIntro(t){
   intro.prev = t;
   const u = clamp01((intro.at - HOLD)/SWOOP);
   elev = want = intro.from + (90 - intro.from)*settle(u);
-  if(u === 1) intro = null;
+  if(u === 1) endIntro();
 }
 
 /* ---------- a frame ---------- */
@@ -1259,19 +1265,18 @@ function kick(){ shown = 0; if(!raf) raf = requestAnimationFrame(frame); }
 let drag = null;
 canvas.addEventListener('pointerdown', e => { if(e.button > 0 || drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: want, moved: false }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if(!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if(!drag.moved && Math.hypot(dx, dy) > 9){ drag.moved = true; if(intro){ intro = null; drag.from = want; drag.y = e.clientY; } document.getElementById('hint').style.opacity = 0; kick(); }
+  if(!drag.moved && Math.hypot(dx, dy) > 9){ drag.moved = true; swiped = true; if(intro){ endIntro(); drag.from = want; drag.y = e.clientY; } document.getElementById('hint').style.opacity = 0; kick(); }
   if(drag.moved) want = Math.max(30, Math.min(90, drag.from + dy/(H*0.55)*60)); });      // up: swoop low · down: rise overhead
 const lift = (e, tap) => { if(!drag || e.pointerId !== drag.id) return;
   if(tap && !drag.moved && cam){ const [x, z] = onWater(e.clientX, e.clientY); if(pondR(x, z) < 0.93) Pond.feed(x, z); }      // (not on the bank or the sky)
   drag = null; kick(); };
 canvas.addEventListener('pointerup', e => lift(e, true)); canvas.addEventListener('pointercancel', e => lift(e, false));
-canvas.addEventListener('wheel', e => { e.preventDefault(); intro = null; want = Math.max(30, Math.min(90, want - e.deltaY*0.08)); kick(); }, { passive:false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); endIntro(); want = Math.max(30, Math.min(90, want - e.deltaY*0.08)); kick(); }, { passive:false });
 addEventListener('resize', ()=>{ if(!gl) return; fit(); kick(); });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && gl) kick(); });
 if(gl){ canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>{ setup(); kick(); });
   setup(); size(); kick(); }
-else document.getElementById('hint').textContent = 'This browser can’t draw 3D (WebGL is off).';
-setTimeout(()=>{ for(const id of ['build', 'hint']) if(gl) document.getElementById(id).style.opacity = 0; }, 6000);
+else { const el = document.getElementById('hint'); el.textContent = 'This browser can’t draw 3D (WebGL is off).'; el.style.opacity = 1; }
 /* ---------- the clock: one lily pad, a little bigger than the rest, with hands on it ----------
    The hands started as Sky Clock's Zen face (id 'pure'), plus a second hand. They are drawn on a sheet above the scene, projected onto the pad,
    so they ride and tilt with it; 12 stays toward the far side however the leaf turns. Tilted far enough to show the sun, the clock jumps to it. */

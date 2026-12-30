@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.40, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.41, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.37** (0.34-0.37 published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -112,3 +112,6 @@ Opening slower at Marco's request: hold 1.5 s, swoop 7 s.
 
 ## 0.40 (test build, not public)
 Swoop lengthened to 12 s (hold stays 1.5 s).
+
+## 0.41 (test build, not public)
+The hint and build label stay hidden until the opening ends, fade in 2 s later and leave after 6 s (`endIntro`).
