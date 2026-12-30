@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.30, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.31, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -26,7 +26,7 @@ Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 Bump the build label (`#build` in the template) with every build.
 
 ## What's in it
-- 18 koi at varied depths; they surface to feed, then disperse. `apart()` keeps them out of each other and the lily stems; `VIEW` keeps them in the overhead view.
+- 23 koi (18 until 0.31) at varied depths; they surface to feed, then disperse. `apart()` keeps them out of each other and the lily stems; `VIEW` keeps them in the overhead view.
 - Lily pads, flowers and stems (stems fade out a short way below the leaf, sooner in tilted views); two frogs; visiting dragonflies.
 - Overhead is all water. Tilting toward 30 degrees widens the lens, lifts the gaze and pulls back (`camera()`) to show the shore, garden, trees, horizon and sun (`buildScene()`, `BACK_FS`).
 - One fixed daytime look. No shadows (removed on request; lighting may be revisited).
@@ -79,3 +79,7 @@ Pad clock: 20% bigger, centred in the upper left quarter of the overhead screen,
 
 ## 0.30 (test build, not public)
 Clock pad's notch fixed at 12 o'clock (no rotational sway). Both clocks: one outline round the combined three-hand shape. Sun clock: soft yellow `#ffec99` by default with a light grey 50% rim; tap still cycles.
+
+## 0.31 (test build, not public)
+Second hand ends at the hub; sun clock rim much fainter. Five more koi. Dragonflies: four (max three at once), away 15-55s, and they sit on the heart of a bloom (`bloomSeat`) as well as on bare leaves.
+Fixed an older bug: a departing dragonfly aimed at 1.7×HW but was only retired past 3.5×HW, so it parked off screen and never came back.

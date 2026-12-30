@@ -34,15 +34,15 @@ function drawClock(){
   const ang = d => (d - 90)*Math.PI/180;
   for(const [a, len, wd] of [[hr*30, 50, 12], [min*6, 78, 7]]){ const t = ang(a), r = wd/2, q = t + Math.PI/2, to = start();
     arc(to, 0, 0, r, q, Math.PI, 12); arc(to, Math.cos(t)*len, Math.sin(t)*len, r, q + Math.PI, Math.PI, 12); }
-  // the second hand: a fine sweeping needle with a short tail, a disc as wide as the minute hand at its tip, a small hub
+  // the second hand: a fine sweeping needle from the hub, a disc as wide as the minute hand at its tip, a small hub
   { const t = ang(sec*6), c = Math.cos(t), n = Math.sin(t), half = 1.7, to = start();
-    for(const [a, b] of [[-22, -half], [86, -half*0.6], [86, half*0.6], [-22, half]]) to.push(on(c*a - n*b, n*a + c*b));
+    for(const [a, b] of [[0, -half], [86, -half*0.6], [86, half*0.6], [0, half]]) to.push(on(c*a - n*b, n*a + c*b));
     arc(start(), c*86, n*86, 3.5, 0, Math.PI*2, 16); arc(start(), 0, 0, 4.5, 0, Math.PI*2, 16); }
   const trace = pts => { pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
   const ink = sun ? SUN_COLOURS[sunColour] : '#ffffff', dark = sun && sunColour >= 2;
   // half the stroke is hidden under the fill. On the sun a soft grey, so the rim doesn't cut into the glow
   g.lineWidth = sun ? 2.4 : 2; g.lineJoin = 'round';
-  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(125,118,98,0.5)';
+  g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(150,132,80,0.24)';
   g.beginPath(); parts.forEach(trace); g.stroke();
   g.fillStyle = ink; for(const pts of parts){ g.beginPath(); trace(pts); g.fill(); }
 }
