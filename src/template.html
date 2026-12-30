@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.56 · 2026-12-30</div>
+<div class="note" id="build">build 0.57 · 2026-12-30</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -78,6 +78,8 @@ const FISH = [
       Math.round(Math.max(12, Math.min(50, f.len*(0.85 + r(6)*0.3)))), 10 + Math.round(r(7)*62), from.base, from.fin,
       from.spots.map(([a, b, c, d, col_], j) => [clamp01(a + (r(8 + j) - 0.5)*0.22), -b + (r(12 + j) - 0.5)*0.4, c, d, col_])); });
   FISH.splice(FISH.length - 1, 0, ...more); }
+// 0.57: a third fewer. Every third koi goes (and one more), so the mix of sizes and colours stays; the big one at the end stays
+{ const keep = FISH.filter((f, i) => i === FISH.length - 1 || (i % 3 !== 2 && i !== 43)); FISH.length = 0; FISH.push(...keep); }
 const TOP = FISH.length - 1;
 /* the water that stays on screen however the camera is tilted: far and near edges, and the half width at each */
 let VIEW = { z0: -50, z1: 50, w0: 50, w1: 50 };
