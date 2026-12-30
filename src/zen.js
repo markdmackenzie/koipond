@@ -15,15 +15,17 @@ const lowSpot = () => clock.low || { x: 0.5, y: Math.max(0.27, Math.min(radius()
 /** centre and dial unit (radius 100) on screen, for the present tilt */
 function clockPlace(){ const t = cam ? cam.low : 0, a = clock.over, b = lowSpot();
   return { x: (a.x + (b.x - a.x)*t)*W, y: (a.y + (b.y - a.y)*t)*H, k: radius()/100 }; }
-/** put the centre here, in whichever view is nearer */
+/** put the centre here at this tilt, whatever it is. The nearer view's spot takes the move; if that spot would have to
+    be off the screen to manage it, the other one gives way too, so the clock always lands exactly where it is put. */
 function moveClock(px, py){
-  const t = cam.low, low = t >= 0.5, other = low ? clock.over : lowSpot(), w = low ? t : 1 - t;
-  const clamp = v => Math.max(0, Math.min(1, v)), x = clamp(px/W), y = clamp(py/H);
-  clock[low ? 'low' : 'over'] = { x: clamp((x - other.x*(1 - w))/w), y: clamp((y - other.y*(1 - w))/w) };
+  const t = cam.low, low = t >= 0.5, w = low ? t : 1 - t, clamp = v => Math.max(0, Math.min(1, v));
+  const near = {}, far = Object.assign({}, low ? clock.over : lowSpot()); let gave = false;
+  for(const [axis, d] of [['x', clamp(px/W)], ['y', clamp(py/H)]]){
+    const want = (d - far[axis]*(1 - w))/w; near[axis] = clamp(want);
+    if(near[axis] !== want){ far[axis] = clamp((d - near[axis]*w)/(1 - w)); gave = true; } }
+  clock[low ? 'low' : 'over'] = near; if(gave) clock[low ? 'over' : 'low'] = far;
 }
-const hands = () => { const now = new Date(), sec = now.getSeconds() + now.getMilliseconds()/1000, min = now.getMinutes() + sec/60, hr = (now.getHours() % 12) + min/60;
-  const at = (deg, r) => { const t = (deg - 90)*Math.PI/180; return [Math.cos(t)*r, Math.sin(t)*r, t]; };
-  return { hour: at(hr*30, 50), minute: at(min*6, 84), second: at(sec*6, 94) }; };
+
 /** the four corners of the box round the clock, held inside the screen */
 function corners(){
   const p = clockPlace(), r = 99*p.k, cx = v => Math.max(16, Math.min(W - 16, v)), cy = v => Math.max(16, Math.min(H - 16, v));
