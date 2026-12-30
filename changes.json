@@ -1,5 +1,11 @@
 [
  {
+  "build": "0.52",
+  "items": [
+   "Koi look underwater again: moving light ripples across them, a gentle sway seen through the water, a touch more blue with depth"
+  ]
+ },
+ {
   "build": "0.51",
   "items": [
    "Richer koi colour: warmer light on the fish and more saturation",

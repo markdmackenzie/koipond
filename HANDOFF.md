@@ -146,3 +146,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.51 (test link only; public is 0.50)
 - Marco wants the koi to be the most colourful thing in the scene. In the body shader, when `under > 0` (koi only): neutral/warm light instead of the blue cast, saturation x1.45, depth fade 0.010/unit capped at 0.72, no depth transparency.
+
+## Build 0.52 (test link only; public is 0.50)
+- Restores the underwater look on top of 0.51's colour: vertex sway for koi (body VS, `under > 0`), ripple dappling and highlights, mild cool filter and water mix growing with depth. Keep saturation; Marco likes it.
