@@ -1,6 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.33, 2026-12-29** (shown on screen for a few seconds at start).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33**.
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -57,35 +58,35 @@ Music rises while there is food in the water: `stir()` in `src/music.js` adds a 
 ## 0.21-0.22 (0.22 is public)
 Water sounds: `splash()` in `src/music.js` sounds only for thrashing tails (6th argument of `Pond.splash`, set in sim.js), not for gulps (Marco's wish; a gulp smack might come later). `plop()` when a frog jumps in. Sets `navigator.audioSession.type = 'playback'` while sound is on, so the iPhone silent switch does not mute it (on its own this did not work on Marco's iPhone via the test link). 0.22 also loops a silent `<audio>` element while sound is on; awaiting Marco's check. 0.22 also adds `Pond.hop`: a small splash as a frog jumps up to its pad. Published at Marco's request.
 
-## 0.23 (test build, not public)
-Two music styles in `STYLES` (`src/music.js`), one picked at random per page load and named after the build label: traditional tuning (hirajoshi, notes by chance) and shaped melody (yo scale, call-and-answer phrases). Both use the improved koto (pick attack, body resonance, bends, tremolo). Marco may want a music menu later. Public is still 0.22.
+## 0.23 (public)
+Two music styles in `STYLES` (`src/music.js`), one picked at random per page load and named after the build label: traditional tuning (hirajoshi, notes by chance) and shaped melody (yo scale, call-and-answer phrases). Both use the improved koto (pick attack, body resonance, bends, tremolo). Marco may want a music menu later.
 
-## 0.24 (test build, not public): Zen clock
-`src/zen.js`: Sky Clock's Zen face (id 'pure'), drawn on an overlay canvas, projected onto the water plane so it tilts with the pond. Sweeping second dot, device local time, always on. Public is still 0.22 (0.23 music styles also unpublished).
+## 0.24 (public): Zen clock
+`src/zen.js`: Sky Clock's Zen face (id 'pure'), drawn on an overlay canvas, projected onto the water plane so it tilts with the pond. Sweeping second dot, device local time, always on.
 
-## 0.25-0.26 (test builds, not public): clock interactivity
+## 0.25-0.26 (public): clock interactivity
 Marco's decisions: the clock is flat and upright on the screen (never tilts with the ground); tilting pulls it up into the woods; a tap that feeds shows no handles. It has one remembered spot per view (overhead, tilted) and slides between them; dragging edits the nearer one. One size for both views. Place, size and colour are kept in localStorage; it always loads open. Drag to move; pinch, corner squares or Ctrl+wheel to resize; top-right X folds it into a button left of the speaker; tap hands for white + 8 colours. Handles come with a drag, long press, pinch or hand tap.
 
 Name: **Koi Pond** (Marco, 2026-12-29: drop the "3D"; "for now").
 
-## 0.27 (test build, not public)
+## 0.27 (public)
 Tap on the clock face (away from the hands) shows the handles and does not feed; tap on the hands changes colour and shows none; taps outside the clock feed. Face filled white at 15%.
 
-## 0.28 (test build, not public): the clock is a lily pad
+## 0.28 (public): the clock is a lily pad
 Marco's new direction, replacing the floating clock of 0.24-0.27 (no drag, resize, close, handles or white disc). One pad (`p.clock`, radius `CLOCK_PAD`) carries the Zen hands plus a sweeping needle second hand (Marco: the dot did not read), projected onto it in `src/zen.js`; frogs and dragonflies leave it alone. Tap it to cycle colours "for now": Marco will likely pick one and drop the cycling. Colour is remembered. The old floating version is in git history (commit "Build 0.27").
 
-## 0.29 (test build, not public)
+## 0.29 (public)
 Pad clock: 20% bigger, centred in the upper left quarter of the overhead screen, always white, disc on the second hand's tip. New: once the sun is wholly on screen with 20px above it (14px on the way back), the clock snaps onto the sun as a flat screen dial (`sunDial` in `src/zen.js`); tap it there to cycle `SUN_COLOURS`. Marco is choosing the sun colour.
 
-## 0.30 (test build, not public)
+## 0.30 (public)
 Clock pad's notch fixed at 12 o'clock (no rotational sway). Both clocks: one outline round the combined three-hand shape. Sun clock: soft yellow `#ffec99` by default with a light grey 50% rim; tap still cycles.
 
-## 0.31 (test build, not public)
+## 0.31 (public)
 Second hand ends at the hub; sun clock rim much fainter. Five more koi. Dragonflies: four (max three at once), away 15-55s, and they sit on the heart of a bloom (`bloomSeat`) as well as on bare leaves.
 Fixed an older bug: a departing dragonfly aimed at 1.7×HW but was only retired past 3.5×HW, so it parked off screen and never came back.
 
-## 0.32 (test build, not public)
+## 0.32 (public)
 Sun clock rim a bit stronger (0.38 alpha). A dragonfly on a bloom stays 5s to 2min, weighted to the short end (`bloomStay`); bare leaves still 3-7s.
 
-## 0.33 (test build, not public)
+## 0.33 (public)
 Dragonfly flight made more lifelike (`wing`, `newLeg`): pivot while hovering, then a brief surge; some short hops slip sideways; longer flights often curve; irregular hover jitter replaces the regular bob.
