@@ -26,6 +26,9 @@ function moveClock(px, py){
   clock[low ? 'low' : 'over'] = near; if(gave) clock[low ? 'over' : 'low'] = far;
 }
 
+const hands = () => { const now = new Date(), sec = now.getSeconds() + now.getMilliseconds()/1000, min = now.getMinutes() + sec/60, hr = (now.getHours() % 12) + min/60;
+  const at = (deg, r) => { const t = (deg - 90)*Math.PI/180; return [Math.cos(t)*r, Math.sin(t)*r, t]; };
+  return { hour: at(hr*30, 50), minute: at(min*6, 84), second: at(sec*6, 94) }; };
 /** the four corners of the box round the clock, held inside the screen */
 function corners(){
   const p = clockPlace(), r = 99*p.k, cx = v => Math.max(16, Math.min(W - 16, v)), cy = v => Math.max(16, Math.min(H - 16, v));
