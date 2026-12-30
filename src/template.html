@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.55 · 2026-12-29</div>
+<div class="note" id="build">build 0.56 · 2026-12-30</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -1046,7 +1046,7 @@ function fishMesh(n, m, t, fine = 1){
   // half width along the body: round snout, full shoulders, a slim wrist before the tail
   const half = q => q < 0.24 ? R*(0.3 + 0.7*Math.pow(Math.sin(Math.PI/2*q/0.24), 0.75))*(q < 0.02 ? 0.55 + q/0.02*0.45 : 1)
     : R*Math.max(0.17, 1 - 0.83*Math.pow((q - 0.24)/0.66, 1.3));
-  const UP = [0, 1, 0], solid = [], thin = [], eyes = [], lips = [];
+  const UP = [0, 1, 0], solid = [], thin = [], eyes = [], lips = [], maw = [];
   solid.idx = []; thin.idx = []; eyes.idx = [];
   grid(solid, cut(small ? 22 : 34, 12), cut(small ? 14 : 20, 8), (a, b) => { const q = a*0.92, s = at(q), th = (b - 0.5)*Math.PI*2, w = half(q)*(a > 0.985 ? 0.5 : 1), h = w*(q > 0.6 ? 1.02 + (q - 0.6)*1.1 : 1.08);
     const sn = Math.sin(th), cs = Math.cos(th), y = cs*h*(cs > 0 ? 1 : 0.92);
@@ -1054,8 +1054,8 @@ function fishMesh(n, m, t, fine = 1){
     const slope = (half(Math.min(0.92, q + 0.02)) - half(Math.max(0, q - 0.02)))/(0.04*L0);
     const nr = unit(add(add(add([0, 0, 0], s.side, sn/Math.max(0.01, w)*w), UP, cs*w/h), s.fwd, slope + (q < 0.05 ? (0.05 - q)*18 : 0)));
     return [...p, ...nr, q/0.92, b]; });
-  // close the nose
-  { const s = at(0), c = add(s.p, s.fwd, R*0.16), w = half(0)*0.5;
+  // close the nose (an open mouth closes it itself)
+  if(!(m.gape > 0.03)){ const s = at(0), c = add(s.p, s.fwd, R*0.16), w = half(0)*0.5;
     for(let j = 0; j < 20; j++){ const v = k_ => { const th = (k_/20 - 0.5)*Math.PI*2; return [...add(add(s.p, s.side, Math.sin(th)*w), UP, Math.cos(th)*w), ...unit(add(add(s.fwd, s.side, Math.sin(th)*0.5), UP, Math.cos(th)*0.5)), 0.004, k_/20]; };
       const at_ = solid.length/8; solid.push(...c, ...s.fwd, 0.002, 0.5, ...v(j), ...v(j + 1)); solid.idx.push(at_, at_ + 1, at_ + 2); } }
   // a fin: each point is placed once, and its normal is read from its neighbours
@@ -1090,11 +1090,17 @@ function fishMesh(n, m, t, fine = 1){
       return [...add(c, d, r), ...d, 0.5 + 0.49*flat*Math.cos(u), 0.5 - 0.49*flat*Math.sin(u)]; }); };
   for(const side of [-1, 1]){ const s = at(0.085), w = half(0.085); orb(add(add(s.p, s.side, side*w*0.78), UP, w*0.54), R*0.21, unit(add(add(add([0, 0, 0], s.side, side), UP, 1.35), s.fwd, 0.2)), s.fwd);
     const s0 = at(0.015); sheet(1, 5, (a, b) => add(add(add(s0.p, s0.side, side*(half(0.015)*0.7 + b*R*0.45) + (a - 0.5)*R*0.07), UP, -R*0.18 - b*b*R*0.35), s0.fwd, R*0.1 - b*b*R*0.45)); }
-  // the open mouth: a round lip at the very front
-  if(m.gape > 0.03){ const s = at(0), r = R*(0.2 + 0.24*m.gape), c = add(add(s.p, s.fwd, R*0.22), UP, R*0.12);
-    grid(lips, 18, 6, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI*2, ring = add(add([0, 0, 0], s.side, Math.cos(u)), UP, Math.sin(u)), nr = unit(add(add([0, 0, 0], ring, Math.cos(v)), s.fwd, Math.sin(v)));
-      return [...add(add(c, ring, r), nr, r*0.34), ...nr, 0.5, 0.5]; }); }
-  return { n, solid, thin, eyes, lips, depth };
+  // the open mouth: the head itself draws out into a short round snout, so lips and body are one piece. A thin rim
+  // finishes it, and it is dark inside
+  if(m.gape > 0.03){ const s0 = at(0), back = at(0.05), bw = half(0.05)*0.99, g = Math.min(1, m.gape), r = R*(0.17 + 0.13*g), out_ = R*(0.10 + 0.17*g);
+    const front = add(add(s0.p, s0.fwd, out_), UP, R*0.07*g), round = u => add(add([0, 0, 0], s0.side, Math.sin(u)), UP, Math.cos(u));
+    grid(solid, 20, 5, (a, b) => { const u = (a - 0.5)*Math.PI*2, k = 1 - b, ease = k*k*(3 - 2*k), d = round(u);      // b: 0 at the lips, 1 back on the head
+      const p = add(add(mix3(back.p, front, k), s0.side, Math.sin(u)*(bw + (r - bw)*ease)), UP, Math.cos(u)*(bw*1.07 + (r - bw*1.07)*ease));
+      return [...p, ...unit(add(d, s0.fwd, 0.25 + 0.3*ease)), 0.004 + b*0.05, a]; });
+    grid(lips, 20, 6, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI*2, ring = round(u), nr = unit(add(add([0, 0, 0], ring, Math.cos(v)), s0.fwd, Math.sin(v)));
+      return [...add(add(front, ring, r*0.9), nr, r*0.17), ...nr, 0.5, 0.5]; });
+    grid(maw, 20, 2, (a, b) => [...add(add(front, round(a*Math.PI*2), r*0.88*b), s0.fwd, -R*0.09*(1 - b)), ...s0.fwd, 0.5, 0.5]); }
+  return { n, solid, thin, eyes, lips, maw, depth };
 }
 let scratch = new Float32Array(1 << 16), order = new Uint16Array(1 << 14), elements = null;
 function draw(data, texName, tint, alpha, gloss){
@@ -1213,7 +1219,7 @@ function render(){
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.caustic);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   gl.uniform1f(body.u.under, UNDER);      // (squeezed, not cut off, so a fish still overlaps itself correctly)
-  for(const m of meshes){ draw(m.solid, tex.skin[m.n], [1, 1, 1], 1, 0.42); draw(m.eyes, tex.eye, [1, 1, 1], 1, 0.9); draw(m.lips, tex.white, [0.86, 0.6, 0.5], 1, 0.3); }
+  for(const m of meshes){ draw(m.solid, tex.skin[m.n], [1, 1, 1], 1, 0.42); draw(m.eyes, tex.eye, [1, 1, 1], 1, 0.9); draw(m.lips, tex.white, [0.80, 0.55, 0.45], 1, 0.3); draw(m.maw, tex.white, [0.22, 0.09, 0.08], 1, 0.1); }
   gl.uniform1f(body.u.under, 0); for(const m of frogs) if(m.y < 0) drawFrog(m);
   gl.uniform1f(body.u.under, UNDER);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
