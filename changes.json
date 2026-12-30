@@ -231,9 +231,81 @@
     ]
   },
   {
-    "build": "0.1 to 0.12",
+    "build": "0.12",
     "items": [
-      "Before the repository, so not recorded build by build: a full-screen pond of about a dozen koi; then 3D fish at different depths that rise to feed, lively fins, more koi that avoid one another, lily pads and flowers, frogs, dragonflies, and a tilting view with garden, trees, sky and sun."
+      "The pond gets an edge, garden, trees, horizon and sun, seen as the view tilts."
+    ]
+  },
+  {
+    "build": "0.11",
+    "items": [
+      "Lily pads stay put when the screen changes size, so no frog is left sitting on nothing."
+    ]
+  },
+  {
+    "build": "0.10",
+    "items": [
+      "Frogs brightened a little."
+    ]
+  },
+  {
+    "build": "0.9",
+    "items": [
+      "Frogs half the size and darker."
+    ]
+  },
+  {
+    "build": "0.8",
+    "items": [
+      "Lily stems, two frogs and visiting dragonflies; shadows removed."
+    ]
+  },
+  {
+    "build": "0.7",
+    "items": [
+      "Lily pads, some in flower."
+    ]
+  },
+  {
+    "build": "0.6",
+    "items": [
+      "The koi stay mostly on screen."
+    ]
+  },
+  {
+    "build": "0.5",
+    "items": [
+      "The koi no longer swim through each other."
+    ]
+  },
+  {
+    "build": "0.4",
+    "items": [
+      "Six more small koi, eighteen in all."
+    ]
+  },
+  {
+    "build": "0.3",
+    "items": [
+      "Lifelike, moving fins."
+    ]
+  },
+  {
+    "build": "0.2",
+    "items": [
+      "Koi swim at different depths, rise to feed, then scatter."
+    ]
+  },
+  {
+    "build": "0.1",
+    "items": [
+      "First 3D pond: koi with real body depth, a view that swoops between overhead and low, and tap to feed."
+    ]
+  },
+  {
+    "build": "Flat 0.1 to 0.3 (12-28)",
+    "items": [
+      "The first, flat pond: full screen with about a dozen koi of different sizes, then an angled view from 30 degrees above the water. (Only 0.3 was kept, so these are not split by build.)"
     ]
   }
 ]
