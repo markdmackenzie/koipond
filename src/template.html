@@ -507,13 +507,13 @@ function padMesh(p, coarse, raw){
 function eyeSkin(){
   const c = canv(128, 128), q = c.getContext('2d'), rnd = seeded(307);
   const disc = (x, y, r, fill) => { q.fillStyle = fill; q.beginPath(); q.arc(x, y, r, 0, Math.PI*2); q.fill(); };
-  q.fillStyle = '#d9d3c2'; q.fillRect(0, 0, 128, 128);
+  q.fillStyle = '#b9b2a0'; q.fillRect(0, 0, 128, 128);
   disc(64, 64, 52, '#4a3310');
   const gr = q.createRadialGradient(64, 64, 24, 64, 64, 49);
-  for(const [at, colr] of [[0, '#ffd766'], [0.22, '#e59a1c'], [0.7, '#a86812'], [1, '#5d3c0d']]) gr.addColorStop(at, colr);
+  for(const [at, colr] of [[0, '#c59a48'], [0.3, '#966a22'], [0.75, '#6b4815'], [1, '#33230a']]) gr.addColorStop(at, colr);
   disc(64, 64, 49, gr);
-  for(let i = 0; i < 150; i++){ const a = rnd()*Math.PI*2, d = 30 + rnd()*18; disc(64 + Math.cos(a)*d, 64 + Math.sin(a)*d, 0.8 + rnd()*2.4, i % 3 ? 'rgba(70,42,6,0.45)' : 'rgba(255,214,110,0.5)'); }
-  disc(64, 64, 29, '#ffdf85'); disc(64, 64, 27, '#07080a');
+  for(let i = 0; i < 150; i++){ const a = rnd()*Math.PI*2, d = 30 + rnd()*18; disc(64 + Math.cos(a)*d, 64 + Math.sin(a)*d, 0.8 + rnd()*2.4, i % 3 ? 'rgba(70,42,6,0.45)' : 'rgba(222,180,92,0.4)'); }
+  disc(64, 64, 33, '#cfa650'); disc(64, 64, 31, '#07080a');
   disc(78, 49, 8, 'rgba(255,255,255,0.95)'); disc(52, 77, 3.5, 'rgba(190,220,255,0.65)');
   return c;
 }
@@ -1085,7 +1085,7 @@ function fishMesh(n, m, t, fine = 1){
   const orb = (c, r, g, ahead) => { const t1 = unit(add(ahead, g, -(ahead[0]*g[0] + ahead[1]*g[1] + ahead[2]*g[2]))); let t2 = unit(cross(g, t1)); if(t2[1] < 0) t2 = t2.map(v => -v);
     grid(eyes, 16, 10, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, sv = Math.sin(v), d = add(add(add([0, 0, 0], g, Math.cos(v)), t1, sv*Math.cos(u)), t2, sv*Math.sin(u)), flat = v < Math.PI/2 ? sv : 1;
       return [...add(c, d, r), ...d, 0.5 + 0.49*flat*Math.cos(u), 0.5 - 0.49*flat*Math.sin(u)]; }); };
-  for(const side of [-1, 1]){ const s = at(0.085), w = half(0.085); orb(add(add(s.p, s.side, side*w*0.78), UP, w*0.54), R*0.225, unit(add(add(add([0, 0, 0], s.side, side), UP, 1.35), s.fwd, 0.2)), s.fwd);
+  for(const side of [-1, 1]){ const s = at(0.085), w = half(0.085); orb(add(add(s.p, s.side, side*w*0.78), UP, w*0.54), R*0.21, unit(add(add(add([0, 0, 0], s.side, side), UP, 1.35), s.fwd, 0.2)), s.fwd);
     const s0 = at(0.015); sheet(1, 5, (a, b) => add(add(add(s0.p, s0.side, side*(half(0.015)*0.7 + b*R*0.45) + (a - 0.5)*R*0.07), UP, -R*0.18 - b*b*R*0.35), s0.fwd, R*0.1 - b*b*R*0.45)); }
   // the open mouth: a round lip at the very front
   if(m.gape > 0.03){ const s = at(0), r = R*(0.2 + 0.24*m.gape), c = add(add(s.p, s.fwd, R*0.22), UP, R*0.12);
