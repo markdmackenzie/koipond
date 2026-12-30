@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.47, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.41** (0.34-0.37, then 0.38-0.41, each published together).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.47** (0.34-0.37, 0.38-0.41, then 0.42-0.47, each published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -116,20 +116,20 @@ Swoop lengthened to 12 s (hold stays 1.5 s).
 ## 0.41 (published with 0.41)
 The hint and build label stay hidden until the opening ends, fade in 2 s later and leave after 6 s (`endIntro`).
 
-## 0.42 (test build, not public)
+## 0.42 (published with 0.47)
 Occasional bursts (`bursts`, `dart`, `Pond.chase`): every 40-80 s one koi on screen darts and coasts; about one time in four a neighbour chases it for 3-4.5 s. Not while feeding.
 
-## 0.43 (test build, not public)
+## 0.43 (published with 0.47)
 Bursts every 15-80 s. Secret: triple tap the clock's centre for one at once (`burstNow`, tap handling at the end of zen.js; a tap there drops no food). Koi are squeezed below the pads (`under`/`UNDER`) so they can't come through a leaf.
 
-## 0.44 (test build, not public)
+## 0.44 (published with 0.47)
 A burst only picks a koi that is on screen and stays on screen through the dash (`onScreen`).
 
-## 0.45 (test build, not public)
+## 0.45 (published with 0.47)
 New fins after Marco's reference pictures: per-fish fin texture (`finSkin(f, n)`, fan half and tail half) with forked rays and notched pale edges, longer forked tail, wide pectoral fans, and `soft` in the body shader so fins keep their colour.
 
-## 0.46 (test build, not public)
+## 0.46 (published with 0.47)
 A darting koi folds its paired fins back and lowers its dorsal (`FIN[n].tuck`), then flares them to brake (`brake`), both set in `stir`.
 
-## 0.47 (test build, not public)
+## 0.47 (published with 0.47)
 Fixed: the spine's `fwd` pointed toward the tail, so paired, dorsal and tail-tip fins swept forward (and the nose cap and lips sat inside the head). It now points toward the nose.
