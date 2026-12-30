@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.29, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.30, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -76,3 +76,6 @@ Marco's new direction, replacing the floating clock of 0.24-0.27 (no drag, resiz
 
 ## 0.29 (test build, not public)
 Pad clock: 20% bigger, centred in the upper left quarter of the overhead screen, always white, disc on the second hand's tip. New: once the sun is wholly on screen with 20px above it (14px on the way back), the clock snaps onto the sun as a flat screen dial (`sunDial` in `src/zen.js`); tap it there to cycle `SUN_COLOURS`. Marco is choosing the sun colour.
+
+## 0.30 (test build, not public)
+Clock pad's notch fixed at 12 o'clock (no rotational sway). Both clocks: one outline round the combined three-hand shape. Sun clock: soft yellow `#ffec99` by default with a light grey 50% rim; tap still cycles.
