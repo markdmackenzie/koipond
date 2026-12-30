@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.48, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
+Current: **build 0.49, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.48** (0.34-0.37, 0.38-0.41, 0.42-0.47, then 0.48).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -136,3 +136,6 @@ Fixed: the spine's `fwd` pointed toward the tail, so paired, dorsal and tail-tip
 
 ## 0.48 (published)
 One burst in eight is a long chase of 5-10 s: the leader is steered between points in view (`waypoint`, the `flee` branch in sim.js) in spurts and glides, with a second koi after it.
+
+## 0.49 (test build, not public)
+Update check as in Sky Clock (Marco's request, wanted at least during development, may be removed later; the one exception to "no network calls"): `version.json` is written by `build.py` and MUST be committed with every publish. 5 s after the opening or a return, and every 10 min, an open pond on another build asks Update / Later.

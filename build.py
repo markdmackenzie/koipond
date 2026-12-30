@@ -9,3 +9,8 @@ for mark, name in (('/*SIM*/', 'src/sim.js'), ('/*ZEN*/', 'src/zen.js'), ('/*MUS
     page = page.replace(mark, (root/name).read_text(encoding='utf-8'))
 (root/'index.html').write_text(page, encoding='utf-8', newline='\n')
 print('wrote index.html')
+
+# open ponds look for a newer build here, so it has to change with every publish
+import json, re
+page = open('index.html', encoding='utf-8').read()
+json.dump({'build': re.search(r'id="build">build ([^<]+)<', page).group(1)}, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False)
