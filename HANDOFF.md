@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **3D build 0.24, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **3D build 0.25, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -62,3 +62,6 @@ Two music styles in `STYLES` (`src/music.js`), one picked at random per page loa
 
 ## 0.24 (test build, not public): Zen clock
 `src/zen.js`: Sky Clock's Zen face (id 'pure'), drawn on an overlay canvas, projected onto the water plane so it tilts with the pond. Sweeping second dot, device local time, always on. Public is still 0.22 (0.23 music styles also unpublished).
+
+## 0.25 (test build, not public): clock interactivity
+Opens with the page. Drag to move; pinch, corner squares (top left, bottom left, bottom right) or Ctrl+wheel to resize; top-right X folds it into a clock-with-slash button left of the speaker; tap hands to cycle white + 8 colours. Handles show while touched and ~2.5 s after. A tap on the face away from the hands also feeds. Place, size and colour are not saved between loads. ON HOLD (Marco's words): whether the clock should sit above the water and whether it should tilt with the view; do not change that until asked.

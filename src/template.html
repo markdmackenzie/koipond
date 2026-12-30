@@ -14,8 +14,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .note{position:fixed;left:0;right:0;text-align:center;font:12px -apple-system,Segoe UI,sans-serif;color:rgba(255,255,255,.8);pointer-events:none;transition:opacity 1s;padding:0 16px}
 #build{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 #clock{pointer-events:none}
-#sound{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound,#clockOpen{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:38px;height:38px;padding:8px;border:0;border-radius:50%;background:rgba(10,40,60,.28);color:#fff;opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#clockOpen{right:calc(env(safe-area-inset-right,0px) + 58px)}
+#clockOpen[hidden]{display:none}
+#sound svg,#clockOpen svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
 #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
 </style>
@@ -23,9 +25,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <body>
 <canvas id="stage" aria-label="Koi pond. Drag up or down to move the camera, tap to feed the fish."></canvas>
 <canvas id="clock" aria-hidden="true"></canvas>
+<button id="clockOpen" type="button" aria-label="Show clock" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2M4 4l16 16"/></svg></button>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">3D build 0.24 · 2026-12-29</div>
+<div class="note" id="build">3D build 0.25 · 2026-12-29</div>
 <script>
 // Koi Pond 3D. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
