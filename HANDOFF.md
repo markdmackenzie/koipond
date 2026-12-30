@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
 Current: **build 0.37, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34-0.37 are test builds).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.37 is public).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -97,9 +97,9 @@ Koi meshes are indexed and fins sampled once per point (JS per frame about a thi
 ## 0.35 (test build, not public): a window onto a bigger pond
 Both 2026-12-29 to-dos. 45 koi (a second set of cousins spliced in before TOP). The koi's water (`POOL`) is larger than the overhead window, with long loops, so fish leave the screen and return; the pond itself is PA/PB = 2.2x/1.7x the window. A tap brings only the 22 nearest. Fish off screen are not meshed and small ones are meshed coarser (`seen`, `fine`). Passing fish jostle the pads (`jostle`; limits on travel and turn are in `floatPads`/`jostle`). Headless JS per frame: 0.33 ~34ms, 0.34 ~10ms, 0.35 ~15ms. Awaiting Marco's check on iPad and laptop.
 
-## 0.36 (test build, not public)
+## 0.36 (published with 0.37)
 Up to six food piles at once (was a 90-flake cap, which held only about one and a half piles of 45-koi feeding).
 
-## 0.37 (test build, not public)
+## 0.37 (public)
 A dense fringe of pads round the bank (`edgePads`), outside the overhead window; static, baked into one mesh per texture, so no simulation cost.
 Also `edgePlants`: cattails, irises (purple and yellow) and soft rush growing from the shallows, lower on the near side.
