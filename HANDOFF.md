@@ -171,3 +171,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.59 (published; public is 0.59)
 - The white koi (`n === 0`) uses `tex.eyeBlue` = `eyeSkin(true)`: baby blue iris, dark blue centre.
+
+## Build 0.60 (test link only; public is 0.59)
+- `hunt()`: 12-35 s into each big-frog visit a dragonfly (`prey`) hovers in front of him, the tongue strikes, the fly dodges. Always a miss (Marco's choice).
