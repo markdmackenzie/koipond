@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.37, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.38, 2026-12-29** (shown on screen for a few seconds at start).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.37** (0.34-0.37 published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -103,3 +103,6 @@ Up to six food piles at once (was a 90-flake cap, which held only about one and 
 ## 0.37 (public)
 A dense fringe of pads round the bank (`edgePads`), outside the overhead window; static, baked into one mesh per texture, so no simulation cost.
 Also `edgePlants`: cattails, irises (purple and yellow) and soft rush growing from the shallows, lower on the near side.
+
+## 0.38 (test build, not public)
+Opening animation (`playIntro`): 0.75 s held at the lowest view that keeps the clock on its pad, then 4 s swoop to overhead (`HOLD`, `SWOOP`). A swipe or wheel cancels it.

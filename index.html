@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.37 · 2026-12-29</div>
+<div class="note" id="build">build 0.38 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -1148,6 +1148,25 @@ function surfaceMarks(t){
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.activeTexture(gl.TEXTURE0);
 }
 
+/* ---------- the opening: hold on the pulled-back view, then swoop in and settle overhead ---------- */
+const HOLD = 0.75, SWOOP = 4;
+let intro = { from: null, at: 0, prev: 0 };
+/** the lowest view that still keeps the clock on its leaf: a degree short of where it would jump to the sun */
+function introStart(){
+  const was = [elev, cam]; let e = 90;
+  for(; e > 30; e -= 0.25){ elev = e; cam = camera(); if(cam.low > 0){ const s = sunSpot(); if(s.y - s.r >= 20) break; } }
+  [elev, cam] = was; return e > 30 ? e + 1 : 30;
+}
+/** gentle away, quickest a little before half way, and a long soft landing */
+const settle = u => u*u*u*(20 - u*(45 - u*(36 - u*10)));
+function playIntro(t){
+  if(intro.from === null) intro.from = introStart(); else intro.at += Math.min(0.05, t - intro.prev);      // (a stall pauses it rather than skipping)
+  intro.prev = t;
+  const u = clamp01((intro.at - HOLD)/SWOOP);
+  elev = want = intro.from + (90 - intro.from)*settle(u);
+  if(u === 1) intro = null;
+}
+
 /* ---------- a frame ---------- */
 let last = 0;
 /** is a ball of radius r at (x, y, z) anywhere on screen? If so, how many pixels one unit there covers */
@@ -1157,6 +1176,7 @@ function seen(x, y, z, r){ const m = cam.vp, w = m[3]*x + m[7]*y + m[11]*z + m[1
 function render(){
   const t = performance.now()/1000, dt = Math.min(0.1, t - (last || t));
   if(last && t - last > 1.5){ Pond._food = []; Pond._sim = {}; Pond._rings = []; Pond._splash = []; } last = t;
+  if(intro) playIntro(t);
   elev += (want - elev)*Math.min(1, 9*dt); if(Math.abs(want - elev) < 0.05) elev = want;
   cam = camera();
   const list = FISH.map((f, n) => { const route = d => oval(n, t*f.v + n*97 - Math.sign(f.v)*d);
@@ -1228,7 +1248,7 @@ function size(){
 let raf = 0, shown = 0, quick = false;
 function frame(now){
   raf = requestAnimationFrame(frame);
-  const step = 1000/(quick || drag || elev !== want ? 60 : 30);
+  const step = 1000/(quick || intro || drag || elev !== want ? 60 : 30);
   if(now - shown < step - 5) return;
   shown = now; fit();
   try{ quick = render(); drawClock(); }catch(e){ console.error(e); }
@@ -1239,13 +1259,13 @@ function kick(){ shown = 0; if(!raf) raf = requestAnimationFrame(frame); }
 let drag = null;
 canvas.addEventListener('pointerdown', e => { if(e.button > 0 || drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: want, moved: false }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if(!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if(!drag.moved && Math.hypot(dx, dy) > 9){ drag.moved = true; document.getElementById('hint').style.opacity = 0; kick(); }
+  if(!drag.moved && Math.hypot(dx, dy) > 9){ drag.moved = true; if(intro){ intro = null; drag.from = want; drag.y = e.clientY; } document.getElementById('hint').style.opacity = 0; kick(); }
   if(drag.moved) want = Math.max(30, Math.min(90, drag.from + dy/(H*0.55)*60)); });      // up: swoop low · down: rise overhead
 const lift = (e, tap) => { if(!drag || e.pointerId !== drag.id) return;
   if(tap && !drag.moved && cam){ const [x, z] = onWater(e.clientX, e.clientY); if(pondR(x, z) < 0.93) Pond.feed(x, z); }      // (not on the bank or the sky)
   drag = null; kick(); };
 canvas.addEventListener('pointerup', e => lift(e, true)); canvas.addEventListener('pointercancel', e => lift(e, false));
-canvas.addEventListener('wheel', e => { e.preventDefault(); want = Math.max(30, Math.min(90, want - e.deltaY*0.08)); kick(); }, { passive:false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); intro = null; want = Math.max(30, Math.min(90, want - e.deltaY*0.08)); kick(); }, { passive:false });
 addEventListener('resize', ()=>{ if(!gl) return; fit(); kick(); });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && gl) kick(); });
 if(gl){ canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>{ setup(); kick(); });
