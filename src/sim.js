@@ -8,8 +8,10 @@
           const o = (y*N + x)*4; im.data[o] = 214; im.data[o+1] = 242; im.data[o+2] = 250; im.data[o+3] = 255*Math.pow(Math.max(0, 1 - (d2 - d1)/13), 2.4); }
         q.putImageData(im, 0, 0); return this._tile = c; },
       /** 10.33: a tap on the pond sprinkles flakes (x, y in dial units); each koi has a couple of its own, so every one comes up to eat */
-      feed(x, y){ const now = performance.now()/1000, [fx, fy] = inside(x, y, 24); x = fx; y = fy;
-        const who = FISH.map((f, i) => i);
+      feed(x, y){ const now = performance.now()/1000, [fx, fy] = inPool(x, y, 24); x = fx; y = fy;
+        // with a big pond not every koi hears: the 22 nearest come, the rest carry on
+        const far = i => { const o = OFF[i], h = o.head; return h ? Math.hypot(h[0] + o.x - x, h[2] + o.z - y) : 0; };
+        const who = FISH.map((f, i) => i).sort((a, b) => far(a) - far(b)).slice(0, 22);
         const food = this._food || (this._food = []);
         const spin = Math.random()*Math.PI*2;
         for(const own of [...who, ...who, ...who.filter(i => FISH[i].len >= 24)]){      // (two each for the little ones, three for the rest)

@@ -1,7 +1,7 @@
 # Koi Pond: handoff
 
-Current: **build 0.34, 2026-12-29** (shown on screen for a few seconds at start).
-0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34 is a test build).
+Current: **build 0.35, 2026-12-29** (shown on screen for a few seconds at start).
+0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.33** (0.34 and 0.35 are test builds).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -94,6 +94,5 @@ Dragonfly flight made more lifelike (`wing`, `newLeg`): pivot while hovering, th
 ## 0.34 (test build, not public): speed
 Koi meshes are indexed and fins sampled once per point (JS per frame about a third of before on a headless test); steady refresh-locked pacing (60 fps when anything moves quickly, else 30); at most ~2.6 million canvas pixels (only large tablets and screens are affected); splash texture 1100px. Awaiting Marco's check on iPad.
 
-## To do (Marco, 2026-12-29), after the speed check
-1. Lily pads get jostled as fish swim by (today only fish coming up to feed push them).
-2. About double the fish (23 now), and make the overhead view a window onto a larger pond: fish swim on and off screen, so a favourite can be gone for a while and come back. Pond should feel fuller.
+## 0.35 (test build, not public): a window onto a bigger pond
+Both 2026-12-29 to-dos. 45 koi (a second set of cousins spliced in before TOP). The koi's water (`POOL`) is larger than the overhead window, with long loops, so fish leave the screen and return; the pond itself is PA/PB = 2.2x/1.7x the window. A tap brings only the 22 nearest. Fish off screen are not meshed and small ones are meshed coarser (`seen`, `fine`). Passing fish jostle the pads (`jostle`; limits on travel and turn are in `floatPads`/`jostle`). Headless JS per frame: 0.33 ~34ms, 0.34 ~10ms, 0.35 ~15ms. Awaiting Marco's check on iPad and laptop.
