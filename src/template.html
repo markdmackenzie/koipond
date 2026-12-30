@@ -25,7 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.45 · 2026-12-29</div>
+<div class="note" id="build">build 0.46 · 2026-12-29</div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
 const canvas = document.getElementById('stage');
@@ -953,6 +953,11 @@ function stir(n, m, t, dt){
   if(s.at && dt > 0){ const v = Math.min(40, Math.hypot(p[0] - s.at[0], p[1] - s.at[1])/dt), w = Math.max(-3, Math.min(3, Math.atan2(Math.sin(h - s.h), Math.cos(h - s.h))/dt));
     s.speed += (v - s.speed)*ease(3); s.turn += (w - s.turn)*ease(5); }
   s.at = p; s.h = h;
+  // darting, the fins are clapped back along the body; as the dash runs out they flare to brake
+  const u = (t - DART[n].at)/DART_K, soft = v => { const k = clamp01(v); return k*k*(3 - 2*k); };
+  const tuck = Math.max(u > 0 ? soft(u*3)*(1 - soft((u - 3)/1.8)) : 0, clamp01((s.speed - 18)/12));
+  s.tuck = (s.tuck || 0) + (tuck - (s.tuck || 0))*ease(14);
+  s.brake = u > 0 ? soft((u - 3.6)/1.2)*(1 - soft((u - 6)/2.5)) : 0;
   const busy = Math.max(m.up || 0, clamp01((s.speed - 8)/8));
   // calm swimming comes in turns: a spell of paddling, then a glide with the fins laid back
   s.glide = clamp01(0.5 + 2.2*Math.sin(t*(0.62 + (n % 5)*0.05) + n*1.9))*(1 - busy);
@@ -1006,18 +1011,19 @@ function fishMesh(n, m, t, fine = 1){
     const spread = e*(R*0.16 + R*1.7*Math.pow(b, 0.85)*gather), ripple = Math.sin(late*1.3 - e*2.2)*R*0.22*b*b;
     return add(add(add(s.p, s.side, spread*0.88 + flow), UP, spread*0.45 + ripple), s.fwd, -Math.max(0, reach - 1.3)*L0 - R*0.2*b*b*Math.abs(Math.cos(late))); }, 1);
   // dorsal fin: raised to turn or hold still, sleek when cruising, with a wave running back along it
-  sheet(14, 5, (a, b) => { const q = 0.29 + a*0.44, s = at(q), h = half(q)*1.05, rise = Math.sin(Math.PI*(0.12 + a*0.8))*R*(0.22 + 0.7*s_.crest);
+  sheet(14, 5, (a, b) => { const q = 0.29 + a*0.44, s = at(q), h = half(q)*1.05, rise = Math.sin(Math.PI*(0.12 + a*0.8))*R*(0.22 + 0.7*s_.crest*(1 - (s_.tuck || 0)));
     return add(add(add(s.p, UP, h*0.96 + rise*b), s.side, (Math.sin(s_.tail - a*3.4 - b)*R*0.2 - bend*R*0.2)*b*b), s.fwd, -R*(0.55 + 0.9*(1 - s_.crest))*b); });
   // paired fins: broad fans that open and fold, row with the leading edge first, and bend so the tips trail the stroke
   [-1, 1].forEach((side, i) => { for(const [q0, sz, lag] of [[0.23, 1, 0], [0.56, 0.58, 2.1]]){
-    const p = s_.phase + i*2.4 - lag, open = clamp01(s_.open[i]*(sz < 1 ? 0.75 : 1)), trail = clamp01(s_.speed/22);
+    const p = s_.phase + i*2.4 - lag, tk = s_.tuck || 0, open = clamp01(Math.max(s_.open[i], s_.brake || 0)*(sz < 1 ? 0.75 : 1)), trail = clamp01(s_.speed/22);
     sheet(12, 8, (a, b) => { const s = at(q0 + a*0.075*sz), h = half(q0), r = R*sz*2.75*(1 - 0.3*Math.pow(2*a - 1, 2))*(0.9 + 0.2*a);
       const stroke = Math.sin(p - b*1.9 - a*0.8)*(1 - 0.75*s_.glide);
       // 0 = straight back, PI/2 = straight out; a = leading edge (1) to trailing edge (0)
-      const ang = Math.max(0.04, 0.3 + 1.05*open + (a - 0.5)*(0.7 + 0.7*open)*(0.45 + 0.55*b) + stroke*(0.14 + 0.22*open)*(0.4 + b) - trail*0.45*b);
+      let ang = Math.max(0.04, 0.3 + 1.05*open + (a - 0.5)*(0.7 + 0.7*open)*(0.45 + 0.55*b) + stroke*(0.14 + 0.22*open)*(0.4 + b) - trail*0.45*b);
+      ang += (0.07 + (a - 0.5)*0.12 - ang)*tk;
       const out = Math.sin(ang)*r*b, backw = Math.cos(ang)*r*b;
-      const lift = -b*r*(0.08 + 0.1*(1 - open)) + Math.cos(p - b*2.6 - a*2.2)*r*0.17*b*(1 - 0.7*s_.glide);
-      return add(add(add(s.p, s.side, side*(h*(0.82 + 0.1*(1 - open)*b) + out)), UP, -h*0.45 + lift), s.fwd, -backw); }); } });
+      const lift = -b*r*(0.08 + 0.1*(1 - open)) + Math.cos(p - b*2.6 - a*2.2)*r*0.17*b*(1 - 0.7*s_.glide)*(1 - tk);
+      return add(add(add(s.p, s.side, side*(h*(0.82 + 0.1*(1 - open)*b) + out)), UP, -h*0.45 + lift*(1 - 0.8*tk)), s.fwd, -backw); }); } });
   // eyes and whiskers
   const ball = (out, c, r) => grid(out, 8, 6, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, d = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)]; return [...add(c, d, r), ...d, 0.5, 0.5]; });
   for(const side of [-1, 1]){ const s = at(0.085), w = half(0.085); ball(eyes, add(add(s.p, s.side, side*w*0.8), UP, w*0.52), R*0.135);
