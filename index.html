@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.52 · 2026-12-29</div>
+<div class="note" id="build">build 0.53 · 2026-12-29</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -662,7 +662,7 @@ function petalSkin(pink){
 /** A koi swimming by near the top knocks the leaves about: carried a little its way, shouldered aside, set turning and
     bobbing. The clock's leaf only gives a little, and never turns. */
 function jostle(list, dt){
-  for(const p of PADS){ p.wob = (p.wob || 0)*Math.exp(-1.8*dt); p.spin = p.spin || 0; p.turn = p.turn || 0;
+  for(const p of PADS){ p.wob = (p.wob || 0)*Math.exp(-1.8*dt); p.spin = p.spin || 0; p.turn = p.turn || 0; p.hit = null;
     p.spin += (-p.turn*1.8 - p.spin*1.8)*dt; p.spin = Math.max(-0.5, Math.min(0.5, p.spin)); p.turn = Math.max(-0.6, Math.min(0.6, p.turn + p.spin*dt)); }
   list.forEach(({ m }, n) => { const near = clamp01((46 - m.depth)/32); if(!near) return;
     const L = FISH[n].len, v = OFF[n].v || [0, 0, 0];
@@ -670,6 +670,7 @@ function jostle(list, dt){
       for(const p of PADS){ const dx = p.hx + p.x - x, dz = p.hz + p.z - z, reach = p.r*0.85 + L*0.14; if(Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
         const d = Math.sqrt(dx*dx + dz*dz) || 1; if(d >= reach) continue;
         const a = near*clamp01((reach - d)/7)*(0.4 + L/55)*(p.clock ? 0.35 : 1);
+        if(a > 0.08) p.hit = [x, z];      // a real brush, not the faint stir of a fish passing deeper down
         p.vx += (v[0]*1.5 + dx/d*4)*a*dt; p.vz += (v[2]*1.5 + dz/d*4)*a*dt;
         if(!p.clock){ p.spin += (dx*v[2] - dz*v[0])/(d*p.r)*a*dt*2.2; p.wob = Math.max(p.wob, Math.min(1, a)); } } } });
 }
@@ -845,7 +846,8 @@ function frogsLive(t, dt){
       // very still; now and then a blink, a few breaths in the throat, or a shuffle round
       if(t > f.next){ const what = Math.random(); if(what < 0.45) f.blink = t; else if(what < 0.8) f.puff = t; else f.face += between(-1.1, 1.1); f.next = t + between(4, 11); }
       const d = angleTo(f.yaw, f.face); f.yaw += Math.max(-2.2*dt, Math.min(2.2*dt, d));
-      f.pos = seatOf(f); f.legs = 0; f.pitch = 0.26; if(Math.abs(d) > 0.02 || t - f.puff < 2 || t - f.blink < 0.3) busy = true;
+      f.pos = seatOf(f); f.legs = 0; f.pitch = 0.26; if(f.pad.hit){ f.yaw = Math.atan2(f.pos[2] - f.pad.hit[1], f.pos[0] - f.pad.hit[0]); f.until = -1; }      // brushed by a koi: off it goes, away from the fish
+      if(Math.abs(d) > 0.02 || t - f.puff < 2 || t - f.blink < 0.3) busy = true;
       if(t > f.until){ f.state = 'jump'; f.since = t; f.from = f.pos.slice(); const reach = f.pad.r + between(12, 20); f.land = [f.pos[0] + Math.cos(f.yaw)*reach, -3, f.pos[2] + Math.sin(f.yaw)*reach]; }
     } else if(f.state === 'jump'){ busy = true;
       const u = Math.min(1, (t - f.since)/0.55);
