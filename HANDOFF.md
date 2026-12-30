@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.26, 2026-12-29** (shown on screen for a few seconds at start).
+Current: **build 0.27, 2026-12-29** (shown on screen for a few seconds at start).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
 ## Working rules (from Mark)
@@ -67,3 +67,6 @@ Two music styles in `STYLES` (`src/music.js`), one picked at random per page loa
 Marco's decisions: the clock is flat and upright on the screen (never tilts with the ground); tilting pulls it up into the woods; a tap that feeds shows no handles. It has one remembered spot per view (overhead, tilted) and slides between them; dragging edits the nearer one. One size for both views. Place, size and colour are kept in localStorage; it always loads open. Drag to move; pinch, corner squares or Ctrl+wheel to resize; top-right X folds it into a button left of the speaker; tap hands for white + 8 colours. Handles come with a drag, long press, pinch or hand tap.
 
 Name: **Koi Pond** (Marco, 2026-12-29: drop the "3D"; "for now").
+
+## 0.27 (test build, not public)
+Tap on the clock face (away from the hands) shows the handles and does not feed; tap on the hands changes colour and shows none; taps outside the clock feed. Face filled white at 15%.

@@ -52,7 +52,8 @@ function drawClock(){
   const on = (x, y) => [p.x + x*k, p.y + y*k];
   const arc = (x, z, r, from, sweep, n) => { for(let i = 0; i <= n; i++){ const t = from + sweep*i/n; const [px, py] = on(x + Math.cos(t)*r, z + Math.sin(t)*r); if(i || sweep < 6) g.lineTo(px, py); else g.moveTo(px, py); } };
   const ink = CLOCK_COLOURS[clock.colour], edge = ink === '#12263f' ? 'rgba(255,255,255,0.6)' : 'rgba(70,76,88,0.5)', H3 = hands();
-  // only a hairline round the whole, to give it some structure (the dot circles just inside)
+  // a faint white face, and a hairline round it to give some structure (the dot circles just inside)
+  g.save(); g.globalAlpha *= 0.15; g.beginPath(); arc(0, 0, 99, 0, Math.PI*2, 120); g.fillStyle = '#ffffff'; g.fill(); g.restore();
   g.save(); g.globalAlpha *= 0.28; g.beginPath(); arc(0, 0, 99, 0, Math.PI*2, 120); g.strokeStyle = ink; g.lineWidth = Math.max(0.75, 0.5*k); g.stroke(); g.restore();
   g.lineWidth = 1; g.lineJoin = 'round';
   { g.beginPath(); arc(H3.second[0], H3.second[1], 2.8, 0, Math.PI*2, 24); g.strokeStyle = edge; g.stroke(); g.fillStyle = ink; g.fill(); }
@@ -104,7 +105,7 @@ function drawClock(){
     if(corner >= 0){ claim(e); clock.held = true;
       act = corner === 1 ? { type: 'close', id: e.pointerId } : { type: 'size', id: e.pointerId, from: Math.hypot(x - mid[0], y - mid[1]) || 1, size: clock.size, mid }; }
     else if(onHands(x, y) || Math.hypot(...dialPoint(x, y)) < 103){ claim(e);
-      act = { type: 'move', id: e.pointerId, x, y, dx: p.x - x, dy: p.y - y, moved: false, hands: onHands(x, y) }; act.timer = setTimeout(grip, 350); }
+      act = { type: 'move', id: e.pointerId, x, y, dx: p.x - x, dy: p.y - y, moved: false, hands: onHands(x, y) }; if(!act.hands) act.timer = setTimeout(grip, 350); }
     else { clock.ui = Math.min(clock.ui, performance.now() + HANDLE_FADE); animate(HANDLE_FADE + 50); return; }      // a touch elsewhere lets the handles go
     animate(100);
   }, true);
@@ -128,8 +129,8 @@ function drawClock(){
     const a = act; act = null; clearTimeout(a.timer);
     if(a.type === 'close' && lifted && Math.hypot(e.clientX - corners()[1][0], e.clientY - corners()[1][1]) < 30){ setOpen(false); return; }
     if(a.type === 'move' && lifted && !a.moved){
-      if(a.hands){ clock.colour = (clock.colour + 1) % CLOCK_COLOURS.length; clock.held = true; }
-      else if(!clock.held){ const [x, z] = onWater(e.clientX, e.clientY); if(pondR(x, z) < 0.93) Pond.feed(x, z); kick(); } }      // the water behind the face still feeds
+      if(a.hands){ clock.colour = (clock.colour + 1) % CLOCK_COLOURS.length; clock.held = false; clock.ui = 0; }      // a new colour, no handles
+      else clock.held = true; }      // a tap on the face brings up the handles
     release();
   };
   canvas.addEventListener('pointerup', e => end(e, true), true); canvas.addEventListener('pointercancel', e => end(e, false), true);
