@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.58 · 2026-12-30</div>
+<div class="note" id="build">build 0.59 · 2026-12-30</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -436,7 +436,7 @@ function setup(){
   ribbon = gl.createBuffer();
   const small = canv(256, 256); small.getContext('2d').drawImage(Pond.tile(), 0, 0, 256, 256);
   tex.caustic = texture(small, true); tex.fin = FISH.map((f, n) => { const fin = texture(finSkin(f, n)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return fin; }); tex.skin = FISH.map((f, n) => texture(skin(f, n)));
-  padGen++; tex.eye = texture(eyeSkin()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
+  padGen++; [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
   const flat = canv(4, 4), q = flat.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); tex.white = texture(flat);
   tex.marks = null;
 }
@@ -507,16 +507,16 @@ function padMesh(p, coarse, raw){
     return { buf, count: q.data.length/8, tex: q.tex, tint: q.tint, gloss: q.gloss, leaf: q.leaf }; });
 }
 /** a koi's eye seen head on: pale silver rim, mottled gold iris darkening at its edge, big black pupil, a glint of sky */
-function eyeSkin(){
+function eyeSkin(blue){      // blue: the white koi's, baby blue round a dark blue centre
   const c = canv(128, 128), q = c.getContext('2d'), rnd = seeded(307);
   const disc = (x, y, r, fill) => { q.fillStyle = fill; q.beginPath(); q.arc(x, y, r, 0, Math.PI*2); q.fill(); };
-  q.fillStyle = '#b9b2a0'; q.fillRect(0, 0, 128, 128);
-  disc(64, 64, 52, '#4a3310');
+  q.fillStyle = blue ? '#e8f1f8' : '#b9b2a0'; q.fillRect(0, 0, 128, 128);
+  disc(64, 64, 52, blue ? '#5f8fbd' : '#4a3310');
   const gr = q.createRadialGradient(64, 64, 24, 64, 64, 49);
-  for(const [at, colr] of [[0, '#c59a48'], [0.3, '#966a22'], [0.75, '#6b4815'], [1, '#33230a']]) gr.addColorStop(at, colr);
+  for(const [at, colr] of (blue ? [[0, '#cdeaff'], [0.3, '#a9d6fb'], [0.75, '#89c0f0'], [1, '#6a9fd4']] : [[0, '#c59a48'], [0.3, '#966a22'], [0.75, '#6b4815'], [1, '#33230a']])) gr.addColorStop(at, colr);
   disc(64, 64, 49, gr);
-  for(let i = 0; i < 150; i++){ const a = rnd()*Math.PI*2, d = 30 + rnd()*18; disc(64 + Math.cos(a)*d, 64 + Math.sin(a)*d, 0.8 + rnd()*2.4, i % 3 ? 'rgba(70,42,6,0.45)' : 'rgba(222,180,92,0.4)'); }
-  disc(64, 64, 33, '#cfa650'); disc(64, 64, 31, '#07080a');
+  for(let i = 0; i < 150; i++){ const a = rnd()*Math.PI*2, d = 30 + rnd()*18; disc(64 + Math.cos(a)*d, 64 + Math.sin(a)*d, 0.8 + rnd()*2.4, blue ? (i % 3 ? 'rgba(70,125,180,0.3)' : 'rgba(225,244,255,0.5)') : i % 3 ? 'rgba(70,42,6,0.45)' : 'rgba(222,180,92,0.4)'); }
+  disc(64, 64, 33, blue ? '#4f86c6' : '#cfa650'); disc(64, 64, 31, blue ? '#0c2566' : '#07080a');
   disc(78, 49, 8, 'rgba(255,255,255,0.95)'); disc(52, 77, 3.5, 'rgba(190,220,255,0.65)');
   return c;
 }
@@ -1222,7 +1222,7 @@ function render(){
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.caustic);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   gl.uniform1f(body.u.under, UNDER);      // (squeezed, not cut off, so a fish still overlaps itself correctly)
-  for(const m of meshes){ draw(m.solid, tex.skin[m.n], [1, 1, 1], 1, 0.42); draw(m.eyes, tex.eye, [1, 1, 1], 1, 0.9); draw(m.lips, tex.white, [0.80, 0.55, 0.45], 1, 0.3); draw(m.maw, tex.white, [0.22, 0.09, 0.08], 1, 0.1); }
+  for(const m of meshes){ draw(m.solid, tex.skin[m.n], [1, 1, 1], 1, 0.42); draw(m.eyes, m.n === 0 ? tex.eyeBlue : tex.eye, [1, 1, 1], 1, 0.9); draw(m.lips, tex.white, [0.80, 0.55, 0.45], 1, 0.3); draw(m.maw, tex.white, [0.22, 0.09, 0.08], 1, 0.1); }
   gl.uniform1f(body.u.under, 0); for(const m of frogs) if(m.y < 0) drawFrog(m);
   gl.uniform1f(body.u.under, UNDER);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);

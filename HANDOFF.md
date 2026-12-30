@@ -168,3 +168,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.58 (test link only; public is 0.56)
 - `FISH[0]` (length 52) is all white, at Marco's request; the count stays 30.
+
+## Build 0.59 (test link only; public is 0.56)
+- The white koi (`n === 0`) uses `tex.eyeBlue` = `eyeSkin(true)`: baby blue iris, dark blue centre.
