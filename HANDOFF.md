@@ -1,6 +1,6 @@
 # Koi Pond: handoff
 
-Current: **build 0.44, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
+Current: **build 0.45, 2026-12-29** (shown on screen 2 s after the opening zoom ends, for 6 s).
 0.23-0.33 were published together at Marco's request on 2026-12-29: **public is 0.41** (0.34-0.37, then 0.38-0.41, each published together).
 Private test link: https://claude.ai/artifact/3T6CVCTLRmurVdiYRXWHnW
 
@@ -124,3 +124,6 @@ Bursts every 15-80 s. Secret: triple tap the clock's centre for one at once (`bu
 
 ## 0.44 (test build, not public)
 A burst only picks a koi that is on screen and stays on screen through the dash (`onScreen`).
+
+## 0.45 (test build, not public)
+New fins after Marco's reference pictures: per-fish fin texture (`finSkin(f, n)`, fan half and tail half) with forked rays and notched pale edges, longer forked tail, wide pectoral fans, and `soft` in the body shader so fins keep their colour.
