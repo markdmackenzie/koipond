@@ -193,3 +193,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.66 (test link only; public is 0.63): bubble groups every 1.8–4.5 s; frogs swim in at depth DIVE, hover, breathe() a string of bubbles, then climb slowly so the bubbles break first.
 - 0.66 also: SEEPS = three constant streams of tiny bubbles (tiny:true, no droplets, don't force 60 fps); bubble quads batched by kind+alpha.
 - 0.67 (test link only; public is 0.63): gulps()/mouthful() single-fish bubbles, deep fish every 6–14 s, risers 20% with 8 s cooldown.
+- 0.68 (test link only; public is 0.63): two SEEPS (every 0.35–0.6 s and 0.7–1.15 s). Fish bubbles bigger, `mouth:true` keeps them sharp when deep; deep fish every 2.5–5 s, risers 45% with 3 s cooldown.
