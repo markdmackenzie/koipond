@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.72 · 2026-12-31</div>
+<div class="note" id="build">build 0.73 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -676,13 +676,17 @@ function edgePlants(){
   const clumps = Math.round((PA + PB)/13);
   for(let i = 0; i < clumps; i++){
     const a = (i + pick(-0.3, 0.3))/clumps*Math.PI*2, [x, z] = rim(a, pick(0.9, 0.965)), near = z > PB*0.35 ? 0.55 : 1;
-    const kind = rnd() < 0.42 ? 'cattail' : rnd() < 0.55 ? 'iris' : 'rush', green = GREENS[Math.floor(rnd()*3)], spread = pick(4, 9);
+    const kind = ['cattail', 'iris', 'rush', 'cattail', 'rush', 'cattail', 'iris'][i % 7], green = GREENS[Math.floor(rnd()*3)], spread = pick(4, 9);
     const at = () => [x + pick(-spread, spread), -3, z + pick(-spread, spread)];
     if(kind === 'cattail'){
-      for(let j = 0; j < 14; j++) blade(green, at(), pick(0.02, 0.14), pick(0, 7), pick(18, 34)*near, pick(1.1, 1.8), pick(0.05, 0.28));
-      for(let j = 0; j < 5; j++){ const b = at(), h = pick(24, 36)*near, lx = pick(-2, 2), lz = pick(-2, 2), P = u => [b[0] + lx*u, b[1] + h*u, b[2] + lz*u];
-        tube(bin('#6f8a3a'), [P(0), P(0.5), P(1)], [0.45, 0.38, 0.3], 4);
-        tube(bin('#6b4424'), [P(0.70), P(0.72), P(0.88), P(0.90)], [0.4, 1.25, 1.25, 0.4], 6); }
+      // every stand its own: young and green, ripe and brown, or gone over to seed; tall or short, crowded or thin
+      const age = [1, 0, 1, 2][i % 4], tall = pick(0.72, 1.12)*near, leafy = [['#86ab42', '#9abb4e'], ['#7a9c3c', '#8aa846'], ['#97a84a', '#c2b469']][age];
+      const heads = [['#8f9140', '#a58c42'], ['#935f32', '#a9733f', '#82542f'], ['#b8905c', '#d2bb8e', '#a1764a']][age];
+      for(let j = 0, m = 9 + Math.floor(rnd()*8); j < m; j++) blade(leafy[j % 3 ? 0 : 1], at(), pick(0.02, 0.2), pick(0, 7), pick(16, 34)*tall, pick(0.9, 1.6), pick(0.05, 0.4));
+      for(let j = 0, m = 3 + Math.floor(rnd()*3); j < m; j++){ const b = at(), h = pick(22, 37)*tall, lx = pick(-4, 4), lz = pick(-4, 4), P = u => [b[0] + lx*u*u, b[1] + h*u, b[2] + lz*u*u];
+        const from = pick(0.66, 0.76), to = from + pick(0.1, 0.19), fat = pick(0.9, 1.2)*(age === 2 ? 1.12 : 1);
+        tube(bin('#93a94e'), [P(0), P(0.4), P(0.75), P(1)], [0.42, 0.36, 0.28, 0.14], 4);
+        tube(bin(heads[Math.floor(rnd()*heads.length)]), [P(from), P(from + 0.02), P(to - 0.02), P(to)], [0.3, fat, fat*(age === 2 ? 0.7 : 0.95), 0.25], 6); }
     } else if(kind === 'iris'){
       for(let j = 0; j < 18; j++) blade(green, at(), pick(0.05, 0.22), pick(0, 7), pick(11, 20)*near, pick(1.4, 2.3), pick(0.05, 0.2));
       const colour = rnd() < 0.65 ? '#7458c4' : '#f0cf3a';
