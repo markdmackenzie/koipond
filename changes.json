@@ -1,5 +1,12 @@
 [
  {
+  "build": "0.72",
+  "items": [
+   "Trees have more open crowns with branches and sky showing through, and light tops over shaded undersides",
+   "Pines have ragged, drooping boughs instead of stacked cones"
+  ]
+ },
+ {
   "build": "0.71",
   "items": [
    "No more shadows under the lily flowers"

@@ -197,3 +197,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.69 (test link only; public is 0.63): BLOOM_LIFT, sepals, shade part (tex.shade), petal rows tinted; frogs alpha by depth (m.a, 0 at -78); fixed belly draw that had been commented out since 0.55.
 - 0.70 (test link only; public is 0.63): FORMS + bloomOf(p) (seeded by ph; p.form cycles for pond pads) drive padMesh flowers and bloomSeat.
 - 0.71 (test link only; public is 0.63): removed the flower shade. Marco doesn't want cast shadows added (else they'd be needed everywhere).
+- 0.72 (test link only; public is 0.63): tree() rebuilt: open crowns with per-vertex light (lit), branches, boughed pines. Items 4–6 of the tree realism list (leaf shapes, forest variety, breeze) not done.
