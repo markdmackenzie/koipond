@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.73 · 2026-12-31</div>
+<div class="note" id="build">build 0.74 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -401,7 +401,7 @@ void main(){
   vec3 rgb = C*(vec3(0.42, 0.50, 0.58) + vec3(0.72, 0.68, 0.52)*clamp(dot(n, L)*0.6 + 0.4, 0.0, 1.0))*(0.74 + 0.52*leaf);
   gl_FragColor = vec4(mix(rgb, MIST, smoothstep(900.0, 7500.0, length(P - eye))), 1.0);
 }`;
-/* foliage: little sprays of leaves, always turned to face us, lit as part of the rounded mass they sit on. Solid where the
+/* foliage: little sprays of leaves, facing our side of the pond, lit as part of the rounded mass they sit on. Solid where the
    leaf is thick, then a second faint pass to feather the edges */
 const LEAF_VS = `attribute vec3 p, n, c; attribute vec2 q, t; uniform mat4 vp; uniform vec3 across, upward; varying vec3 P, N, C; varying vec2 T;
 void main(){ P = p + across*q.x + upward*q.y; N = n; C = c; T = t; gl_Position = vp*vec4(P, 1.0); }`;
@@ -514,6 +514,9 @@ function buildScene(){
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
   scene = { buf, count: out.length/9, leafBuf, leafCount: leaves.length/13, gen: padGen };
 }
+// the leaf cards stand at one fixed lean, near enough facing us at any tilt. (Turning them with the camera made them slice
+// in front of and then behind the firs beside them, so patches of leaves came and went)
+const LEAF_UP = [0, Math.cos(35*Math.PI/180), -Math.sin(35*Math.PI/180)];
 function drawScene(){
   const key = [PA, PB, SUN[0]].map(v => v.toFixed(2)).join();
   if(!scene || scene.gen !== padGen || sceneKey !== key){ if(scene && scene.gen !== padGen) scene = null; buildScene(); sceneKey = key; }
@@ -524,7 +527,7 @@ function drawScene(){
   use(leafy); gl.bindBuffer(gl.ARRAY_BUFFER, scene.leafBuf);
   [[3, 0], [3, 12], [3, 24], [2, 36], [2, 44]].forEach(([size_, at], i) => gl.vertexAttribPointer(i, size_, gl.FLOAT, false, 52, at));
   const long_ = v => { const m = Math.hypot(...v); return v.map(a => a/m); };
-  gl.uniformMatrix4fv(leafy.u.vp, false, cam.vp); gl.uniform3fv(leafy.u.eye, cam.eye); gl.uniform3fv(leafy.u.across, long_(cam.r)); gl.uniform3fv(leafy.u.upward, long_(cam.u));
+  gl.uniformMatrix4fv(leafy.u.vp, false, cam.vp); gl.uniform3fv(leafy.u.eye, cam.eye); gl.uniform3fv(leafy.u.across, long_(cam.r)); gl.uniform3fv(leafy.u.upward, LEAF_UP);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.spray); gl.uniform1i(leafy.u.spray, 0);
   gl.uniform1f(leafy.u.soft, 0); gl.drawArrays(gl.TRIANGLES, 0, scene.leafCount);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);

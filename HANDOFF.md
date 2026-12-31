@@ -199,3 +199,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.71 (test link only; public is 0.63): removed the flower shade. Marco doesn't want cast shadows added (else they'd be needed everywhere).
 - 0.72 (test link only; public is 0.63): tree() rebuilt: open crowns with per-vertex light (lit), branches, boughed pines. Items 4–6 of the tree realism list (leaf shapes, forest variety, breeze) not done.
 - 0.73 (test link only; public is 0.63): cattail stands vary by age/height, lighter colours, thinner heads.
+- 0.74 (test link only; public is 0.63): leaf cards no longer pitch with the camera (LEAF_UP fixed at 35°), to stop patches popping in front of/behind firs during tilt. Awaiting Marco's confirmation.
