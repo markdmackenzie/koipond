@@ -174,3 +174,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.60 (test link only; public is 0.59)
 - `hunt()`: 12-35 s into each big-frog visit a dragonfly (`prey`) hovers in front of him, the tongue strikes, the fly dodges. Always a miss (Marco's choice).
+
+## Build 0.61 (test link only; public is 0.59)
+- `padEdge()`: rounded lip plus flared rust-olive wall on every pad (notch included), wall broader away from the light. No cast shadows (Marco asked for none earlier).

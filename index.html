@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.60 · 2026-12-30</div>
+<div class="note" id="build">build 0.61 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -620,12 +620,35 @@ function replant(){
     if(pad){ f.pad = pad; if(f.state === 'up'){ f.state = 'come'; f.since = t; } }      // a sitter moves straight across
     else { f.state = 'away'; f.until = t + 5; } }
 }
+/** the thickness of a leaf: a rounded, raised lip all round its outline (and down both sides of the notch) that catches
+    the light on one side, and below it a dark rust-olive wall flaring out to the water, broader on the side away from the sun */
+function padEdge(p, coarse, gap){
+  const r = p.r, c = Math.cos(p.rot), n = Math.sin(p.rot), big = 0.34 + r*0.028;
+  const sx = 0.6*big, sz = 0.75*big, shade = [c*sx + n*sz, -n*sx + c*sz];      // away from the light, in the leaf's own frame
+  const line = [], arc = coarse ? 28 : 48;
+  const at = (th, b, ox, oz) => { const wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b, curl = Math.pow(b, 5)*(0.5 + 0.5*Math.sin(th*2 + p.ph));
+    const x = Math.cos(th)*b*wave, z = Math.sin(th)*b*wave; line.push({ x: x*r, y: curl*r*0.09, z: z*r, ox, oz, u: 0.5 + x*0.48, v: 0.5 + z*0.48 }); };
+  const end = Math.PI*2 - gap, first = [Math.sin(gap), -Math.cos(gap)], last = [-Math.sin(end), Math.cos(end)];      // the notch faces into itself
+  for(const b of [0.1, 0.4, 0.7, 0.93]) at(gap, b, ...first);
+  for(let i = 0; i <= arc; i++){ const th = gap + i/arc*(end - gap); at(th, 1, Math.cos(th), Math.sin(th)); }
+  for(const b of [0.93, 0.7, 0.4, 0.1]) at(end, b, ...last);
+  // across the edge: how far out from the outline, how high, and which way the surface faces (out, up)
+  const lip = [[-big*1.3, 0.02, -0.5, 1], [-big*0.6, big*0.4, -0.1, 1], [0, big*0.33, 0.55, 0.85], [big*0.3, 0, 1, 0.2]];
+  const wall = [[big*0.3, 0, 1, 0.35], [big*0.75, -0.9, 1, 0.1]];
+  return [[lip, 'pad' + p.tex, [1.03, 1.04, 0.92], 0.15], [wall, 'white', [0.27, 0.23, 0.09], 0.15]].map(([profile, tex_, tint, gloss]) => {
+    const data = [];
+    grid(data, line.length - 1, profile.length - 1, (a, b) => { const q = line[Math.round(a*(line.length - 1))], k = Math.round(b*(profile.length - 1)), [out, up, no, ny] = profile[k];
+      const low = profile === wall && k === 1 ? 1 : 0;
+      return [q.x + q.ox*out + shade[0]*low, q.y + up, q.z + q.oz*out + shade[1]*low, ...unit([q.ox*no, ny, q.oz*no]), q.u, q.v]; });
+    return { data, tex: tex_, tint, gloss };
+  });
+}
 function padMesh(p, coarse, raw){
   const leaf = [], rnd = seeded(31 + Math.floor(p.ph*1000)), gap = p.clock ? 0.07 : 0.2;   // the clock keeps a narrow notch, so the hands stay over leaf
   grid(leaf, coarse ? 20 : 36, coarse ? 2 : 4, (a, b) => { const th = gap + a*(Math.PI*2 - 2*gap), wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b;
     const x = Math.cos(th)*b*wave, z = Math.sin(th)*b*wave, curl = Math.pow(b, 5)*(0.5 + 0.5*Math.sin(th*2 + p.ph));
     return [x*p.r, curl*p.r*0.09, z*p.r, -x*0.18*curl, 1, -z*0.18*curl, 0.5 + x*0.48, 0.5 + z*0.48]; });
-  const parts = [{ data: leaf, tex: 'pad' + p.tex, tint: [1, 1, 1], gloss: 0.22, leaf: true }];
+  const parts = [{ data: leaf, tex: 'pad' + p.tex, tint: [1, 1, 1], gloss: 0.22, leaf: true }, ...padEdge(p, coarse, gap)];
   if(p.flower !== null){
     const petals = [], heart = [], R = Math.max(6, p.r*0.74), fx = -p.r*0.28, fz = p.r*0.12, fy = 0.9;
     for(const [count, len, up, turn] of [[11, 1, 0.22, 0], [9, 0.86, 0.6, 0.3], [7, 0.66, 1.0, 0.1], [5, 0.46, 1.3, 0.5]])
@@ -727,7 +750,7 @@ function edgePads(){
   }
   const bins = {};
   for(const p of list) for(const q of padMesh(p, true, true)){
-    const bin = bins[q.tex] || (bins[q.tex] = { data: [], tex: q.tex, tint: q.tint, gloss: q.gloss });
+    const key = q.tex + q.tint, bin = bins[key] || (bins[key] = { data: [], tex: q.tex, tint: q.tint, gloss: q.gloss });
     const c = Math.cos(p.rot), n = Math.sin(p.rot), d = q.data;
     for(let i = 0; i < d.length; i += 8) bin.data.push(c*d[i] - n*d[i+2] + p.hx, d[i+1] + PAD_Y + p.lift, n*d[i] + c*d[i+2] + p.hz,
       c*d[i+3] - n*d[i+5], d[i+4], n*d[i+3] + c*d[i+5], d[i+6], d[i+7]);
