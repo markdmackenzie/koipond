@@ -172,14 +172,14 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 ## Build 0.59 (published; public is 0.59)
 - The white koi (`n === 0`) uses `tex.eyeBlue` = `eyeSkin(true)`: baby blue iris, dark blue centre.
 
-## Build 0.60 (test link only; public is 0.59)
+## Build 0.60 (published as part of 0.63)
 - `hunt()`: 12-35 s into each big-frog visit a dragonfly (`prey`) hovers in front of him, the tongue strikes, the fly dodges. Always a miss (Marco's choice).
 
-## Build 0.61 (test link only; public is 0.59)
+## Build 0.61 (published as part of 0.63)
 - `padEdge()`: rounded lip plus flared rust-olive wall on every pad (notch included), wall broader away from the light. No cast shadows (Marco asked for none earlier).
 
-## Build 0.62 (test link only; public is 0.59)
+## Build 0.62 (published as part of 0.63)
 - Marco rejected 0.61's raised lip as fake: the top must be at or just above water level and the thickness mostly under water. `PAD_Y` 0.4, `UNDER` 0.15, less bob; `padEdge()` is now a waterline sliver plus two translucent submerged bands.
 
-## Build 0.63 (test link only; public is 0.59)
+## Build 0.63 (published; public is 0.63)
 - Marco found 0.62's edge too uniform and dark. `padEdge()` now varies round each leaf: lifted bronze slivers, awash translucent leaf, faint submerged shade. Keep the edge subtle and irregular.
