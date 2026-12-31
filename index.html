@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.66 · 2026-12-31</div>
+<div class="note" id="build">build 0.67 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -1386,6 +1386,23 @@ function blow(t){
     BUBBLES.push({ born, x: x + between(-2.6, 2.6), y, z: z + between(-2.6, 2.6), r: 0.35 + size*size*size*1.9, v: between(7, 11), ph: between(0, 7),
       sway: between(0.3, 1.7), beat: between(2.5, 6.5), bright: between(0.65, 1), top: null }); }
 }
+// now and then a single koi lets one or two go: one lying deep, or one just starting up toward the surface
+let nextGulp = null, lastRiser = -9;
+function mouthful(n, t){
+  const [x, z] = HEADS[n].nose, many = Math.random() < 0.6 ? 1 : 2;
+  for(let i = 0, born = t; i < many; i++, born += between(0.15, 0.4))
+    BUBBLES.push({ born, x: x + between(-0.5, 0.5), y: -DEPTH[n].at + 0.5, z: z + between(-0.5, 0.5), r: between(0.8, 1.45)*(i ? 0.7 : 1), v: between(10, 14), ph: between(0, 7),
+      sway: between(0.3, 1.1), beat: between(2.5, 6), bright: between(0.85, 1), top: null });
+}
+function gulps(t){
+  const inView = Object.keys(HEADS).map(Number).filter(n => onScreen(n, 0));
+  if(nextGulp === null) nextGulp = t + between(2, 5);
+  if(t > nextGulp){ nextGulp = t + between(6, 14);
+    const deep = inView.filter(n => DEPTH[n].at > 28); if(deep.length) mouthful(deep[Math.floor(Math.random()*deep.length)], t); }
+  for(const n of inView){ const d = DEPTH[n];      // one toss per climb, and not two risers close together
+    if(d.rate <= 0.5) d.tossed = false;
+    else if(!d.tossed && d.rate > 2.5 && d.at > 16 && d.at < 45){ d.tossed = true; if(Math.random() < 0.2 && t - lastRiser > 8){ lastRiser = t; mouthful(n, t); } } }
+}
 /** a frog on its way up lets its breath go first: a quick string from its snout, quick enough to get there ahead of it */
 function breathe(f, t){
   const reach = 4*FS*f.size, x = f.pos[0] + Math.cos(f.yaw)*reach, z = f.pos[2] + Math.sin(f.yaw)*reach;
@@ -1398,7 +1415,7 @@ function breathe(f, t){
 function bubbleDraws(t, dt){
   if(nextBubbles === null) nextBubbles = t + between(1, 2.5);
   if(t > nextBubbles){ nextBubbles = t + between(1.8, 4.5); blow(t); }
-  seep(t);
+  seep(t); gulps(t);
   const out = [], R = unit(cam.r), U = unit(cam.u);      // (the camera's own two are not unit length)
   let face = unit(cross(R, U)); if(dot(face, cam.f) > 0) face = face.map(v => -v);
   const put = (kind, at, w, h, alpha, ax = R, ay = U, n = face) => { if(alpha < 0.02) return; const d = [];

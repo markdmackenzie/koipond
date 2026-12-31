@@ -192,3 +192,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.65 also holds a screen wake lock, only when launched standalone (home screen). Needs iPadOS/iOS 18.4+ there.
 - 0.66 (test link only; public is 0.63): bubble groups every 1.8–4.5 s; frogs swim in at depth DIVE, hover, breathe() a string of bubbles, then climb slowly so the bubbles break first.
 - 0.66 also: SEEPS = three constant streams of tiny bubbles (tiny:true, no droplets, don't force 60 fps); bubble quads batched by kind+alpha.
+- 0.67 (test link only; public is 0.63): gulps()/mouthful() single-fish bubbles, deep fish every 6–14 s, risers 20% with 8 s cooldown.
