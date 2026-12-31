@@ -190,3 +190,5 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 ## Build 0.65 (test link only; public is 0.63)
 - Marco: 0.64's bubbles were uniform and unrealistic. Now `bubbleDraws()`: haze-to-sharp with depth, dome on breaking the surface, pop ring and droplets.
 - 0.65 also holds a screen wake lock, only when launched standalone (home screen). Needs iPadOS/iOS 18.4+ there.
+- 0.66 (test link only; public is 0.63): bubble groups every 1.8–4.5 s; frogs swim in at depth DIVE, hover, breathe() a string of bubbles, then climb slowly so the bubbles break first.
+- 0.66 also: SEEPS = three constant streams of tiny bubbles (tiny:true, no droplets, don't force 60 fps); bubble quads batched by kind+alpha.

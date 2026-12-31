@@ -1,5 +1,13 @@
 [
  {
+  "build": "0.66",
+  "items": [
+   "Bubbles come much more often",
+   "A frog swimming in now lets out a string of bubbles just before it surfaces",
+   "Three spots with a steady stream of tiny bubbles from the bottom"
+  ]
+ },
+ {
   "build": "0.65",
   "items": [
    "Bubbles look more real: varied and wobbling, hazy when deep and sharpening as they rise, then a dome at the surface and a pop with ring and droplets",

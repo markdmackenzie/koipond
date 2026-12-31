@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.65 · 2026-12-31</div>
+<div class="note" id="build">build 0.66 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -715,7 +715,7 @@ function stemMesh(t){
 }
 
 /* ---------- two frogs: they come and go, and sit very still on a leaf ---------- */
-const FS = 0.75, mix3 = (a, b, w) => [a[0] + (b[0] - a[0])*w, a[1] + (b[1] - a[1])*w, a[2] + (b[2] - a[2])*w];
+const DIVE = 18, FS = 0.75, mix3 = (a, b, w) => [a[0] + (b[0] - a[0])*w, a[1] + (b[1] - a[1])*w, a[2] + (b[2] - a[2])*w];
 const FROGS = [0, 1].map(i => ({ state: 'away', until: 4 + i*30, pos: [0, -80, 0], yaw: 0, pitch: 0, legs: 0, pad: null, kick: i, tone: i, size: 1 }));
 // and an old bullfrog, much bigger: he turns up now and then, sits for minutes, and no koi is going to move him
 FROGS.push({ state: 'away', until: 40 + Math.random()*30, pos: [0, -80, 0], yaw: 0, pitch: 0, legs: 0, pad: null, kick: 2, tone: 0, size: 1.8, big: true });
@@ -730,14 +730,14 @@ function freePad(f){
 const angleTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const seatOf = f => [f.pad.at[0] + f.seat[0], f.pad.at[1] + 2.5*FS*f.size, f.pad.at[2] + f.seat[1]];
 /** swim toward (x, z) and a depth, in frog kicks. Returns how far there is to go */
-function paddle(f, x, z, y, dt){
+function paddle(f, x, z, y, dt, climb = 26){
   const dx = x - f.pos[0], dz = z - f.pos[2], far = Math.hypot(dx, dz);
   f.yaw += Math.max(-3*dt, Math.min(3*dt, angleTo(f.yaw, Math.atan2(dz, dx))));
   f.kick += dt*5.2; const k = (f.kick/(Math.PI*2)) % 1;      // tuck, thrust, glide
   f.legs = k < 0.35 ? 1 - k/0.35*0.9 : k < 0.55 ? 0.1 + (k - 0.35)/0.2*0.9 : 1;
   const speed = Math.min(far*2.5 + 4, k > 0.35 && k < 0.75 ? 44 : 18);
   f.pos[0] += Math.cos(f.yaw)*speed*dt; f.pos[2] += Math.sin(f.yaw)*speed*dt;
-  const dy = Math.max(-26*dt, Math.min(26*dt, y - f.pos[1])); f.pos[1] += dy; f.pitch = Math.max(-0.5, Math.min(0.5, dy/Math.max(dt, 0.001)/40));
+  const dy = Math.max(-26*dt, Math.min(climb*dt, y - f.pos[1])); f.pos[1] += dy; f.pitch = Math.max(-0.5, Math.min(0.5, dy/Math.max(dt, 0.001)/40));
   return far;
 }
 function frogsLive(t, dt){
@@ -747,13 +747,17 @@ function frogsLive(t, dt){
       if(t < f.until) continue;
       const pad = freePad(f); if(!pad){ f.until = t + 3; continue; }
       f.pad = pad; f.seat = [between(-1.5, 1.5), between(-1.5, 1.5)];
-      if(Math.random() < 0.5){ const [x, z] = offEdge(pad.hz + between(-40, 40)); f.pos = [x, -3, z]; }      // swim in from the side
+      if(Math.random() < 0.5){ const [x, z] = offEdge(pad.hz + between(-40, 40)); f.pos = [x, -DIVE, z]; }      // swim in from the side
       else f.pos = [pad.hx + between(-35, 35), -75, pad.hz + between(-35, 35)];      // or rise from the depths
-      f.yaw = Math.atan2(pad.hz - f.pos[2], pad.hx - f.pos[0]); f.state = 'come'; f.since = t;
+      f.yaw = Math.atan2(pad.hz - f.pos[2], pad.hx - f.pos[0]); f.state = 'come'; f.since = t; f.blown = null;
     }
     if(f.state === 'come'){ busy = true;
       const a = f.pad.at, away = Math.atan2(f.pos[2] - a[2], f.pos[0] - a[0]), x = a[0] + Math.cos(away)*(f.pad.r + 5), z = a[2] + Math.sin(away)*(f.pad.r + 5);
-      const far = paddle(f, x, z, -2, dt);
+      // it swims in under the water, stops short of its leaf, breathes out, and only then comes up after the bubbles
+      let far = Math.hypot(x - f.pos[0], z - f.pos[2]);
+      if(!f.blown && far < 6 && f.pos[1] > -DIVE - 6){ f.blown = t; breathe(f, t); }
+      if(f.blown && t - f.blown < 1.1){ f.legs = 0.45 + 0.15*Math.sin(t*5); f.pitch = 0.2; }
+      else far = paddle(f, x, z, f.blown ? -2 : -DIVE, dt, f.blown ? 13 : 26);
       if((far < 5 && f.pos[1] > -5) || t - f.since > 20){ f.state = 'up'; f.since = t; f.from = f.pos.slice(); ringAt(f.pos[0], f.pos[2], t, 0.7); Pond.splash(f.pos[0], f.pos[2], away, t, 0.3); if(Pond.hop) Pond.hop(f.pos[0]); }
     } else if(f.state === 'up'){ busy = true;
       const u = Math.min(1, (t - f.since)/0.45), to = seatOf(f);
@@ -1212,6 +1216,15 @@ function onWater(px, py){ const x = px/W*2 - 1, y = 1 - py/H*2, d = add(add(cam.
 const marks = canv(1, 1); let OX = 1, OZ = 1;
 /* ---------- bubbles: now and then a little string of them, up from the deep or breathed out by a koi ---------- */
 let BUBBLES = [], nextBubbles = null;
+// three seeps in the bottom that never stop: [across the pool at that line, down the pool] as fractions, and when each next lets one go
+const SEEPS = [[-0.52, -0.02], [0.56, 0.12], [-0.14, 0.52]].map(([u, v]) => ({ u, v, next: 0 }));
+function seep(t){
+  for(const s of SEEPS){ if(t < s.next) continue;
+    s.next = t + between(0.09, 0.28);
+    const z = VIEW.z0 + (VIEW.z1 - VIEW.z0)*(s.v + 1)/2, x = s.u*halfWide(z);
+    BUBBLES.push({ born: t, x: x + between(-0.9, 0.9), y: -30, z: z + between(-0.9, 0.9), r: between(0.45, 0.8), v: between(9, 13), ph: between(0, 7),
+      sway: between(0.2, 0.9), beat: between(3, 8), bright: between(0.7, 1), top: null, tiny: true }); }
+}
 /* four pictures: a hazy blot (a bubble still deep), a sharp bubble, the same broken through into a dome, and the thin ring a pop leaves */
 function bubbleSkin(kind){
   const c = canv(64, 64), q = c.getContext('2d');
@@ -1237,11 +1250,19 @@ function blow(t){
     BUBBLES.push({ born, x: x + between(-2.6, 2.6), y, z: z + between(-2.6, 2.6), r: 0.35 + size*size*size*1.9, v: between(7, 11), ph: between(0, 7),
       sway: between(0.3, 1.7), beat: between(2.5, 6.5), bright: between(0.65, 1), top: null }); }
 }
+/** a frog on its way up lets its breath go first: a quick string from its snout, quick enough to get there ahead of it */
+function breathe(f, t){
+  const reach = 4*FS*f.size, x = f.pos[0] + Math.cos(f.yaw)*reach, z = f.pos[2] + Math.sin(f.yaw)*reach;
+  for(let i = 0, born = t; i < (f.big ? 16 : 11); i++, born += between(0.04, 0.13)){ const size = Math.random();
+    BUBBLES.push({ born, x: x + between(-1.6, 1.6), y: f.pos[1] + 1.5, z: z + between(-1.6, 1.6), r: (0.55 + size*size*1.2)*(f.big ? 1.35 : 1), v: between(17, 21), ph: between(0, 7),
+      sway: between(0.3, 1.2), beat: between(3, 7), bright: between(0.85, 1), top: null }); }
+}
 /** move them up and burst those that have sat long enough; returns what to draw: faint and soft when deep, sharper the
     nearer they come, a dome when they break the surface, then a spreading ring and a few flung droplets */
 function bubbleDraws(t, dt){
-  if(nextBubbles === null) nextBubbles = t + between(3, 6);
-  if(t > nextBubbles){ nextBubbles = t + between(6, 16); blow(t); }
+  if(nextBubbles === null) nextBubbles = t + between(1, 2.5);
+  if(t > nextBubbles){ nextBubbles = t + between(1.8, 4.5); blow(t); }
+  seep(t);
   const out = [], R = unit(cam.r), U = unit(cam.u);      // (the camera's own two are not unit length)
   let face = unit(cross(R, U)); if(dot(face, cam.f) > 0) face = face.map(v => -v);
   const put = (kind, at, w, h, alpha, ax = R, ay = U, n = face) => { if(alpha < 0.02) return; const d = [];
@@ -1250,13 +1271,13 @@ function bubbleDraws(t, dt){
   BUBBLES = BUBBLES.filter(b => {
     if(t < b.born) return true;
     if(b.top === null){ b.y += b.v*(0.65 + b.r*0.5)*dt;      // the bigger ones climb faster
-      if(b.y >= 0){ b.y = 0.15; b.top = t; b.pop = t + between(0.12, 0.35) + b.r*between(0.1, 0.45); flash(b); } }
+      if(b.y >= 0){ b.y = 0.15; b.top = t; b.pop = t + (b.tiny ? between(0.04, 0.2) : between(0.12, 0.35) + b.r*between(0.1, 0.45)); flash(b); } }
     const up = b.top !== null, sway = up ? 0 : b.sway;
     if(up && t > b.pop){
       const u = (t - b.pop)/0.55; if(u >= 1) return false;
       const at = [b.px, 0.15, b.pz];
       flat('ring', at, b.r*(1.3 + 3.6*Math.sqrt(u)), (1 - u)*(1 - u));
-      if(u < 0.6) for(let i = 0; i < (b.r > 0.8 ? 7 : 4); i++){ const a = b.ph + i*2.4, far = b.r*(1 + 3.4*u/0.6)*(0.7 + 0.3*Math.sin(i*5 + b.ph));
+      if(u < 0.6 && !b.tiny) for(let i = 0; i < (b.r > 0.8 ? 7 : 4); i++){ const a = b.ph + i*2.4, far = b.r*(1 + 3.4*u/0.6)*(0.7 + 0.3*Math.sin(i*5 + b.ph));
         put('sharp', [at[0] + Math.cos(a)*far, at[1] + Math.sin(u/0.6*Math.PI)*b.r*2.2, at[2] + Math.sin(a)*far], 0.34 + b.r*0.14, 0.34 + b.r*0.14, 1 - u/0.6); }
       return true; }
     const at = [b.x + Math.sin(t*b.beat + b.ph)*sway, b.y, b.z + Math.cos(t*b.beat*0.83 + b.ph)*sway];
@@ -1267,7 +1288,10 @@ function bubbleDraws(t, dt){
     put('haze', at, r*(2.1 - near), r*(2.1 - near), (1 - near*near)*0.75*young*b.bright);
     put('sharp', at, r*(1 + squash), r*(1 - squash), near*near*b.bright*young);
     return true; });
-  return out;
+  const lots = new Map();      // like with like (to the nearest eighth of faintness), so a hundred little ones aren't a hundred draws
+  for(const q of out){ const a = Math.max(1, Math.round(q.alpha*8))/8, key = q.kind + a, lot = lots.get(key);
+    if(lot){ for(const v of q.d) lot.d.push(v); } else lots.set(key, { d: q.d, kind: q.kind, alpha: a }); }
+  return [...lots.values()];
 }
 /** the moment of breaking through: the water jumps */
 function flash(b){ b.px = b.x; b.pz = b.z; if(b.r > 0.9) ringAt(b.x, b.z, performance.now()/1000, 0.3); }
@@ -1370,7 +1394,7 @@ function render(){
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
   gl.depthMask(true); gl.uniform1f(body.u.dry, 0);
-  return hopping || flying || BUBBLES.length > 0 || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
+  return hopping || flying || BUBBLES.some(b => !b.tiny) || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
 }
 /** what shows from overhead is where the koi live; the pond's edge lies well outside it */
 function measureView(){
