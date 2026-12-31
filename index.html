@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.69 · 2026-12-31</div>
+<div class="note" id="build">build 0.70 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -606,7 +606,7 @@ function plantPads(){
     if(placed) group++;
   }
   // about one pad in four carries a flower; white and pink by turns
-  PADS.filter(p => p.r > 6.5 && !p.clock).filter((p, i) => i % 3 === 1).forEach((p, i) => { p.flower = i % 2; });
+  PADS.filter(p => p.r > 6.5 && !p.clock).filter((p, i) => i % 3 === 1).forEach((p, i) => { p.flower = i % 2; p.form = ['open', 'cup', 'flat', 'full', 'bud', 'open', 'flat', 'cup'][i % 8]; });      // no two neighbours alike
 }
 /* the screen changes size often on a phone (the browser's bars come and go). Leave the leaves where they are unless the
    view has really changed; when it has, move whoever was sitting on one to a new leaf */
@@ -650,6 +650,20 @@ function padEdge(p, coarse, gap){
   });
 }
 const BLOOM_LIFT = 1.7;      // how far a flower stands above its leaf
+/* no two blooms alike. rows: [petals, length, how steeply they stand], outermost first; wide and point shape a petal */
+const FORMS = {
+  open: { rows: [[11, 1, 0.22], [9, 0.86, 0.6], [7, 0.66, 1.0], [5, 0.46, 1.3]], wide: 0.2, point: 0.8, size: 1 },
+  cup:  { rows: [[9, 0.92, 0.62], [8, 0.84, 0.92], [6, 0.7, 1.18], [4, 0.5, 1.38]], wide: 0.24, point: 0.85, size: 0.94 },
+  flat: { rows: [[13, 1.12, 0.06], [11, 0.92, 0.28], [8, 0.66, 0.66], [6, 0.42, 1.1]], wide: 0.135, point: 0.72, size: 1.06 },
+  full: { rows: [[14, 1, 0.18], [13, 0.9, 0.5], [11, 0.74, 0.86], [9, 0.56, 1.18]], wide: 0.19, point: 0.95, size: 1.04 },
+  bud:  { rows: [[5, 0.9, 1.08], [5, 0.86, 1.24], [4, 0.76, 1.38]], wide: 0.3, point: 0.75, size: 1.3 } };
+const TINTS = [[[1, 1, 1], [1, 0.95, 0.80], [1, 0.90, 0.94]], [[1, 1, 1], [0.90, 0.66, 0.80], [1.06, 1.14, 1.10]]];      // white: pure, cream, blush · pink: rose, deep, pale
+function bloomOf(p){
+  const rnd = seeded(53 + Math.floor(p.ph*7919)); rnd(); rnd();
+  const names = Object.keys(FORMS), name = p.form || names[Math.floor(rnd()*names.length)], form = FORMS[name];
+  const R = Math.max(6, p.r*0.74)*form.size*(0.86 + rnd()*0.26), tint = TINTS[p.flower][Math.floor(rnd()*3)];
+  return { rnd, name, form, R, tint, fx: -p.r*0.28, fz: p.r*0.12, turn: rnd()*Math.PI*2, lean: rnd()*Math.PI*2, tip: name === 'bud' ? R*0.85 : R*0.4 };      // tip: where a dragonfly would sit
+}
 function padMesh(p, coarse, raw){
   const leaf = [], rnd = seeded(31 + Math.floor(p.ph*1000)), gap = p.clock ? 0.07 : 0.2;   // the clock keeps a narrow notch, so the hands stay over leaf
   grid(leaf, coarse ? 20 : 36, coarse ? 2 : 4, (a, b) => { const th = gap + a*(Math.PI*2 - 2*gap), wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b;
@@ -657,25 +671,30 @@ function padMesh(p, coarse, raw){
     return [x*p.r, curl*p.r*0.09, z*p.r, -x*0.18*curl, 1, -z*0.18*curl, 0.5 + x*0.48, 0.5 + z*0.48]; });
   const parts = [{ data: leaf, tex: 'pad' + p.tex, tint: [1, 1, 1], gloss: 0.22, leaf: true }, ...padEdge(p, coarse, gap)];
   if(p.flower !== null){
-    const heart = [], rows = [], R = Math.max(6, p.r*0.74), fx = -p.r*0.28, fz = p.r*0.12, fy = 0.9 + BLOOM_LIFT;
-    for(const [count, len, up, turn] of [[11, 1, 0.22, 0], [9, 0.86, 0.6, 0.3], [7, 0.66, 1.0, 0.1], [5, 0.46, 1.3, 0.5]]){ const petals = []; rows.push(petals);
-      for(let i = 0; i < count; i++){ const th = (i + turn)/count*Math.PI*2 + (rnd() - 0.5)*0.15, e = up + (rnd() - 0.5)*0.12, L = R*len, c = Math.cos(th), s = Math.sin(th);
-        grid(petals, coarse ? 3 : 6, coarse ? 2 : 4, (a, b) => { const w = Math.sin(Math.PI*Math.pow(a, 0.8)*0.96 + 0.04)*L*0.2, side = (b - 0.5)*2, bend = e + a*0.45;
-          const out = L*(a*Math.cos(e) + 0.02), y = fy + L*a*Math.sin(bend)*0.9 + side*side*w*0.55, lat = side*w;
+    const heart = [], rows = [], B = bloomOf(p), { R, fx, fz, form } = B, fy = 0.9 + BLOOM_LIFT, odd = B.rnd;
+    form.rows.forEach(([count, len, up], row) => { const petals = []; rows.push(petals);
+      const n = count + Math.floor(odd()*3) - 1;
+      for(let i = 0; i < n; i++){ const th = B.turn + (i + row*0.37)/n*Math.PI*2 + (odd() - 0.5)*0.28;
+        const droop = row === 0 && odd() < 0.1 ? 0.22 : 0;      // the odd outer petal has let go a little
+        const e = up + (odd() - 0.5)*0.2 + Math.cos(th - B.lean)*0.12 - droop, L = R*len*(0.88 + odd()*0.24), c = Math.cos(th), s = Math.sin(th);
+        grid(petals, coarse ? 3 : 6, coarse ? 2 : 4, (a, b) => { const w = Math.sin(Math.PI*Math.pow(a, form.point)*0.96 + 0.04)*L*form.wide, side = (b - 0.5)*2, bend = e + a*(B.name === 'bud' ? 0.6 : 0.45);
+          const out = L*(a*Math.cos(e) + 0.02), lat = side*w;
+          const y = fy + L*a*Math.sin(Math.min(bend, 1.57))*0.9 + side*side*w*0.55, close = B.name === 'bud' ? 1 - a*a*0.55 : 1;      // a bud's tips draw together
           const nr = unit([-c*Math.sin(bend) + s*side*0.7, Math.cos(bend), -s*Math.sin(bend) - c*side*0.7]);
-          return [fx + c*out - s*lat, y, fz + s*out + c*lat, ...nr, b, a]; }); } }
-    for(let i = 0; i < 16; i++){ const th = i*2.4, d = R*0.17*Math.sqrt((i + 0.5)/16), c = [fx + Math.cos(th)*d, fy + R*0.3 + rnd()*R*0.05, fz + Math.sin(th)*d];
+          return [fx + c*out*close - s*lat, y, fz + s*out*close + c*lat, ...nr, b, a]; }); } });
+    const spread = 0.13 + odd()*0.07;
+    if(B.name !== 'bud') for(let i = 0, many = 10 + Math.floor(odd()*13); i < many; i++){ const th = i*2.4, d = R*spread*Math.sqrt((i + 0.5)/many), c = [fx + Math.cos(th)*d, fy + R*0.3 + odd()*R*0.07, fz + Math.sin(th)*d];
       grid(heart, coarse ? 5 : 6, coarse ? 3 : 4, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, q = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)]; return [...add(c, q, R*0.055), ...q, 0.5, 0.5]; }); }
     // the shade it casts on its leaf, thrown a little away from the sun (worked into the leaf's own frame)
     const cr = Math.cos(p.rot), sr = Math.sin(p.rot), sx = fx + (cr*0.6 + sr*0.75)*R*0.2, sz = fz + (-sr*0.6 + cr*0.75)*R*0.2, shade = [];
     grid(shade, 1, 1, (a, b) => [sx + (a - 0.5)*R*1.75, 0.16, sz + (b - 0.5)*R*1.75, 0, 1, 0, a, b]);
     const cup = [];      // short green sepals from the leaf up to the bloom, their tips showing between the petals
-    for(let i = 0; i < 5; i++){ const th = (i + 0.25)/5*Math.PI*2, c = Math.cos(th), s = Math.sin(th);
-      grid(cup, 4, 2, (a, b) => { const w = Math.sin(Math.PI*(a*0.85 + 0.08))*R*0.15*(b - 0.5)*2, out = R*0.82*a;
+    for(let i = 0; i < 5; i++){ const th = B.turn + (i + 0.25)/5*Math.PI*2, c = Math.cos(th), s = Math.sin(th);
+      grid(cup, 4, 2, (a, b) => { const w = Math.sin(Math.PI*(a*0.85 + 0.08))*R*0.15*(b - 0.5)*2, out = R*(B.name === 'bud' ? 0.6 : 0.82)*a;
         return [fx + c*out - s*w, 0.25 + (fy - 0.45)*Math.sqrt(a) + R*0.1*a*a, fz + s*out + c*w, ...unit([-c*0.4, 1, -s*0.4]), 0.5, 0.5]; }); }
     parts.push({ data: shade, tex: 'shade', tint: [0.04, 0.12, 0.03], gloss: 0, alpha: 0.6 }, { data: cup, tex: 'white', tint: [0.30, 0.42, 0.14], gloss: 0.1 });
-    rows.forEach((data, i) => parts.push({ data, tex: p.flower ? 'petalPink' : 'petalWhite', tint: [[0.84, 0.84, 0.87], [0.93, 0.93, 0.95], [1, 1, 1], [1.05, 1.04, 1.02]][i], gloss: 0.12 }));
-    parts.push({ data: heart, tex: 'white', tint: [1, 0.76, 0.16], gloss: 0.2 });
+    rows.forEach((data, i) => { const lit = [0.84, 0.93, 1, 1.05][i]; parts.push({ data, tex: p.flower ? 'petalPink' : 'petalWhite', tint: B.tint.map((v, k) => v*lit*(B.name === 'bud' && !i ? [0.72, 0.9, 0.55][k] : 1)), gloss: 0.12 }); });
+    if(heart.length) parts.push({ data: heart, tex: 'white', tint: [1, 0.76, 0.16], gloss: 0.2 });
   }
   if(raw) return parts;
   return parts.map(q => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q.data), gl.STATIC_DRAW);
@@ -996,8 +1015,8 @@ function frogSkin(v){
 /* ---------- dragonflies: a visit now and then, darting and hanging in the air ---------- */
 const FLIES = [8, 17, 34, 52].map((first, i) => ({ on: false, until: first, pos: [0, 20, 0], to: [0, 20, 0], yaw: 0, tone: i % 2 }));
 /** where one sits on a bloom: on its yellow heart (the same place and size padMesh gives the flower) */
-function bloomSeat(p){ const R = Math.max(6, p.r*0.74), c = Math.cos(p.at[3]), s = Math.sin(p.at[3]), fx = -p.r*0.28, fz = p.r*0.12;
-  return [p.at[0] + c*fx - s*fz, p.at[1] + 1.7 + BLOOM_LIFT + R*0.4, p.at[2] + s*fx + c*fz]; }
+function bloomSeat(p){ const { fx, fz, tip } = bloomOf(p), c = Math.cos(p.at[3]), s = Math.sin(p.at[3]);
+  return [p.at[0] + c*fx - s*fz, p.at[1] + 1.7 + BLOOM_LIFT + tip, p.at[2] + s*fx + c*fz]; }
 /** how long on a bloom: 5s to 2min, on a falling exponential (half are under 23s, about one in ten passes a minute) */
 const bloomStay = u => 5 - 26*Math.log(1 - u*(1 - Math.exp(-115/26)));
 const spot = () => { const z = between(VIEW.z0 + 10, VIEW.z1 - 10); return [between(-1, 1)*(halfWide(z) - 6), between(12, 24), z]; };

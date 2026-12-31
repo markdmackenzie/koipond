@@ -195,3 +195,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.67 (test link only; public is 0.63): gulps()/mouthful() single-fish bubbles, deep fish every 6–14 s, risers 20% with 8 s cooldown.
 - 0.68 (test link only; public is 0.63): two SEEPS (every 0.35–0.6 s and 0.7–1.15 s). Fish bubbles bigger, `mouth:true` keeps them sharp when deep; deep fish every 2.5–5 s, risers 45% with 3 s cooldown.
 - 0.69 (test link only; public is 0.63): BLOOM_LIFT, sepals, shade part (tex.shade), petal rows tinted; frogs alpha by depth (m.a, 0 at -78); fixed belly draw that had been commented out since 0.55.
+- 0.70 (test link only; public is 0.63): FORMS + bloomOf(p) (seeded by ph; p.form cycles for pond pads) drive padMesh flowers and bloomSeat.
