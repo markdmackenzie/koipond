@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.64 · 2026-12-31</div>
+<div class="note" id="build">build 0.65 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -436,7 +436,7 @@ function setup(){
   ribbon = gl.createBuffer();
   const small = canv(256, 256); small.getContext('2d').drawImage(Pond.tile(), 0, 0, 256, 256);
   tex.caustic = texture(small, true); tex.fin = FISH.map((f, n) => { const fin = texture(finSkin(f, n)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return fin; }); tex.skin = FISH.map((f, n) => texture(skin(f, n)));
-  padGen++; tex.bubble = texture(bubbleSkin()); [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
+  padGen++; for(const kind of ['haze', 'sharp', 'dome', 'ring']) tex[kind] = texture(bubbleSkin(kind)); [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
   const flat = canv(4, 4), q = flat.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); tex.white = texture(flat);
   tex.marks = null;
 }
@@ -1212,12 +1212,17 @@ function onWater(px, py){ const x = px/W*2 - 1, y = 1 - py/H*2, d = add(add(cam.
 const marks = canv(1, 1); let OX = 1, OZ = 1;
 /* ---------- bubbles: now and then a little string of them, up from the deep or breathed out by a koi ---------- */
 let BUBBLES = [], nextBubbles = null;
-function bubbleSkin(){
-  const c = canv(64, 64), q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 4, 32, 32, 30);
-  for(const [at, colr] of [[0, 'rgba(210,238,255,0.22)'], [0.55, 'rgba(215,240,255,0.34)'], [0.76, 'rgba(240,251,255,1)'], [0.9, 'rgba(170,215,240,0.8)'], [1, 'rgba(120,180,215,0)']]) gr.addColorStop(at, colr);
-  q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
-  q.fillStyle = 'rgba(255,255,255,0.95)'; q.beginPath(); q.arc(22, 21, 7.5, 0, 7); q.fill();
-  q.fillStyle = 'rgba(255,255,255,0.55)'; q.beginPath(); q.arc(43, 44, 2.8, 0, 7); q.fill();
+/* four pictures: a hazy blot (a bubble still deep), a sharp bubble, the same broken through into a dome, and the thin ring a pop leaves */
+function bubbleSkin(kind){
+  const c = canv(64, 64), q = c.getContext('2d');
+  const radial = (stops, x, y, r0, r1) => { const gr = q.createRadialGradient(x, y, r0, x, y, r1); for(const [at, colr] of stops) gr.addColorStop(at, colr); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); };
+  const dot_ = (x, y, r, colr) => { q.fillStyle = colr; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); };
+  if(kind === 'haze') radial([[0, 'rgba(200,232,250,0.55)'], [0.5, 'rgba(190,228,250,0.4)'], [1, 'rgba(180,220,245,0)']], 32, 32, 0, 30);
+  if(kind === 'sharp'){ radial([[0, 'rgba(200,232,250,0.04)'], [0.6, 'rgba(200,235,252,0.14)'], [0.82, 'rgba(232,248,255,0.75)'], [0.9, 'rgba(70,125,165,0.75)'], [1, 'rgba(70,125,165,0)']], 32, 32, 4, 30);
+    dot_(22, 21, 6, 'rgba(255,255,255,1)'); q.strokeStyle = 'rgba(235,250,255,0.8)'; q.lineWidth = 3; q.beginPath(); q.arc(32, 32, 19, 0.35, 1.35); q.stroke(); }
+  if(kind === 'dome'){ radial([[0, 'rgba(210,240,255,0.10)'], [0.6, 'rgba(215,242,255,0.28)'], [0.72, 'rgba(255,255,255,0.95)'], [0.8, 'rgba(60,110,150,0.8)'], [0.88, 'rgba(225,245,255,0.55)'], [1, 'rgba(225,245,255,0)']], 32, 32, 2, 31);
+    dot_(23, 22, 7, 'rgba(255,255,255,1)'); dot_(42, 43, 3.5, 'rgba(255,255,255,0.85)'); }
+  if(kind === 'ring') radial([[0, 'rgba(255,255,255,0)'], [0.72, 'rgba(255,255,255,0)'], [0.86, 'rgba(240,251,255,0.95)'], [0.93, 'rgba(90,145,185,0.5)'], [1, 'rgba(255,255,255,0)']], 32, 32, 0, 31);
   return c;
 }
 /** let a fresh lot go: from a koi's mouth if one is in view and deep enough (and the toss says so), else from the bottom */
@@ -1225,27 +1230,47 @@ function blow(t){
   const breathers = Math.random() < 0.55 ? Object.keys(HEADS).map(Number).filter(n => DEPTH[n].at > 8 && DEPTH[n].at < 50 && onScreen(n, 0)) : [];
   let x, y, z;
   if(breathers.length){ const n = breathers[Math.floor(Math.random()*breathers.length)]; [x, z] = HEADS[n].nose; y = -DEPTH[n].at; }
-  else { z = between(VIEW.z0 + 8, VIEW.z1 - 8); x = between(-1, 1)*(halfWide(z) - 6); y = -between(35, 55); }
+  else { z = between(VIEW.z0 + 8, VIEW.z1 - 8); x = between(-1, 1)*(halfWide(z) - 6); y = -between(30, 50); }
   const many = 3 + Math.floor(Math.random()*(breathers.length ? 5 : 8));
-  for(let i = 0, born = t; i < many; i++, born += between(0.08, 0.35))
-    BUBBLES.push({ born, x: x + between(-2.6, 2.6), y, z: z + between(-2.6, 2.6), r: between(0.6, 1.7), v: between(9, 14), ph: between(0, 7), top: null });
+  for(let i = 0, born = t; i < many; i++, born += Math.random() < 0.3 ? between(0.3, 0.8) : between(0.03, 0.2)){
+    const size = Math.random();      // mostly small fry, the odd big one
+    BUBBLES.push({ born, x: x + between(-2.6, 2.6), y, z: z + between(-2.6, 2.6), r: 0.35 + size*size*size*1.9, v: between(7, 11), ph: between(0, 7),
+      sway: between(0.3, 1.7), beat: between(2.5, 6.5), bright: between(0.65, 1), top: null }); }
 }
-/** move them up, burst those that have sat long enough, and build this frame's little discs, each turned to face us */
-function bubbleMesh(t, dt){
+/** move them up and burst those that have sat long enough; returns what to draw: faint and soft when deep, sharper the
+    nearer they come, a dome when they break the surface, then a spreading ring and a few flung droplets */
+function bubbleDraws(t, dt){
   if(nextBubbles === null) nextBubbles = t + between(3, 6);
   if(t > nextBubbles){ nextBubbles = t + between(6, 16); blow(t); }
-  const out = [], R = unit(cam.r), U = unit(cam.u), face = unit(cross(R, U));      // (the camera's own two are not unit length)
-  if(dot(face, cam.f) > 0) for(let i = 0; i < 3; i++) face[i] = -face[i];
+  const out = [], R = unit(cam.r), U = unit(cam.u);      // (the camera's own two are not unit length)
+  let face = unit(cross(R, U)); if(dot(face, cam.f) > 0) face = face.map(v => -v);
+  const put = (kind, at, w, h, alpha, ax = R, ay = U, n = face) => { if(alpha < 0.02) return; const d = [];
+    grid(d, 1, 1, (a, c) => [...add(add(at, ax, (a - 0.5)*2*w), ay, (0.5 - c)*2*h), ...n, a, c]); out.push({ d, kind, alpha }); };
+  const flat = (kind, at, r, alpha) => put(kind, at, r, r, alpha, [1, 0, 0], [0, 0, -1], [0, 1, 0]);
   BUBBLES = BUBBLES.filter(b => {
     if(t < b.born) return true;
-    if(b.top === null){ b.y += b.v*(0.7 + b.r*0.35)*dt;      // the bigger ones climb faster
-      if(b.y >= 0){ b.y = 0; b.top = t + between(0.2, 1.1); if(Math.random() < 0.45) ringAt(b.x, b.z, t, 0.22); } }
-    else if(t > b.top) return false;
-    const sway = b.top === null ? 0.9 : 0, at = [b.x + Math.sin(t*4.3 + b.ph)*sway, b.y, b.z + Math.cos(t*3.7 + b.ph)*sway], r = b.r*(b.top === null ? 1 : 1.12);
-    grid(out, 1, 1, (a, c) => [...add(add(at, R, (a - 0.5)*2*r), U, (0.5 - c)*2*r), ...face, a, c]);
+    if(b.top === null){ b.y += b.v*(0.65 + b.r*0.5)*dt;      // the bigger ones climb faster
+      if(b.y >= 0){ b.y = 0.15; b.top = t; b.pop = t + between(0.12, 0.35) + b.r*between(0.1, 0.45); flash(b); } }
+    const up = b.top !== null, sway = up ? 0 : b.sway;
+    if(up && t > b.pop){
+      const u = (t - b.pop)/0.55; if(u >= 1) return false;
+      const at = [b.px, 0.15, b.pz];
+      flat('ring', at, b.r*(1.3 + 3.6*Math.sqrt(u)), (1 - u)*(1 - u));
+      if(u < 0.6) for(let i = 0; i < (b.r > 0.8 ? 7 : 4); i++){ const a = b.ph + i*2.4, far = b.r*(1 + 3.4*u/0.6)*(0.7 + 0.3*Math.sin(i*5 + b.ph));
+        put('sharp', [at[0] + Math.cos(a)*far, at[1] + Math.sin(u/0.6*Math.PI)*b.r*2.2, at[2] + Math.sin(a)*far], 0.34 + b.r*0.14, 0.34 + b.r*0.14, 1 - u/0.6); }
+      return true; }
+    const at = [b.x + Math.sin(t*b.beat + b.ph)*sway, b.y, b.z + Math.cos(t*b.beat*0.83 + b.ph)*sway];
+    if(up){ b.px = at[0]; b.pz = at[2];      // broken through: it stands proud of the water, with a lip of light round its foot
+      flat('ring', at, b.r*1.9, 0.7); put('dome', at, b.r*1.35, b.r*1.35, 1); return true; }
+    const near = clamp01(1 + b.y/32), young = clamp01((t - b.born)*2.5);      // 0 deep .. 1 at the top
+    const squash = Math.sin(t*b.beat*2.3 + b.ph)*0.16*near, r = b.r*(0.7 + 0.3*near);
+    put('haze', at, r*(2.1 - near), r*(2.1 - near), (1 - near*near)*0.75*young*b.bright);
+    put('sharp', at, r*(1 + squash), r*(1 - squash), near*near*b.bright*young);
     return true; });
   return out;
 }
+/** the moment of breaking through: the water jumps */
+function flash(b){ b.px = b.x; b.pz = b.z; if(b.r > 0.9) ringAt(b.x, b.z, performance.now()/1000, 0.3); }
 function surfaceMarks(t){
   const q = marks.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, marks.width, marks.height);
   g = q; k = marks.width/(2*OX); cx = marks.width/2; cy = marks.height/2;
@@ -1330,7 +1355,7 @@ function render(){
   gl.uniform1f(body.u.under, 0); gl.uniform1f(body.u.soft, 0);
   // the lily stems show just beneath their leaves and soon vanish; sooner from low down, where less can be seen into the water
   gl.uniform1f(body.u.sink, 48 - 26*cam.low); draw(stemMesh(t), tex.white, [0.30, 0.40, 0.18], 0.85 - 0.25*cam.low, 0.05); gl.uniform1f(body.u.sink, 0);
-  gl.uniform1f(body.u.soft, 1); draw(bubbleMesh(t, dt), tex.bubble, [1.1, 1.15, 1.2], 0.95, 0); gl.uniform1f(body.u.soft, 0);
+  gl.uniform1f(body.u.soft, 1); for(const q of bubbleDraws(t, dt)) draw(q.d, tex[q.kind], [1.1, 1.15, 1.2], q.alpha, 0); gl.uniform1f(body.u.soft, 0);
   surfaceMarks(t);
   gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   use(lid); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -1421,6 +1446,13 @@ else { const el = document.getElementById('hint'); el.textContent = 'This browse
   setInterval(check, 10*60000);
   document.addEventListener('visibilitychange', () => { since = 0; due = true; });
 }
+// keep the screen awake when launched from the home screen (an ambient pond on an iPad). The system drops the lock
+// whenever the app is hidden, and may want a touch before granting it, so ask again on return and on a tap
+{ let lock = null;
+  const wanted = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const hold = async () => { if(!wanted() || !navigator.wakeLock || lock || document.hidden) return;
+    try{ lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }catch(e){ lock = null; } };
+  hold(); document.addEventListener('visibilitychange', hold); addEventListener('pointerup', hold); }
 /*ZEN*/
 /*MUSIC*/
 </script>

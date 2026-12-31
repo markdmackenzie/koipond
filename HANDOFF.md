@@ -186,3 +186,7 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.64 (test link only; public is 0.63)
 - Bubbles: `blow()` / `bubbleMesh()`, a group every 6-16 s, about half from a koi's nose, rising, lingering at the surface, sometimes leaving a small ring.
+
+## Build 0.65 (test link only; public is 0.63)
+- Marco: 0.64's bubbles were uniform and unrealistic. Now `bubbleDraws()`: haze-to-sharp with depth, dome on breaking the surface, pop ring and droplets.
+- 0.65 also holds a screen wake lock, only when launched standalone (home screen). Needs iPadOS/iOS 18.4+ there.
