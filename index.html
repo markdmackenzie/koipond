@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.61 · 2026-12-31</div>
+<div class="note" id="build">build 0.62 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -579,7 +579,7 @@ function setup(){
 
 /* ---------- water lilies: pads afloat in loose clusters, some in flower. They ride the water, turn a little on their
    stems, and are nudged aside where the koi come up to feed */
-const PAD_Y = 3.4, UNDER = 2.4;      // the leaves ride at PAD_Y; nothing of a koi shows higher than UNDER
+const PAD_Y = 0.4, UNDER = 0.15;      // the leaves lie just on the water (PAD_Y); nothing of a koi shows higher than UNDER
 let PADS = [], padGen = 0;
 const CLOCK_PAD = 21.6;    // the clock's leaf (the biggest of the others is 13)
 function seeded(s){ return () => (s = s*16807 % 2147483647)/2147483647; }
@@ -620,8 +620,9 @@ function replant(){
     if(pad){ f.pad = pad; if(f.state === 'up'){ f.state = 'come'; f.since = t; } }      // a sitter moves straight across
     else { f.state = 'away'; f.until = t + 5; } }
 }
-/** the thickness of a leaf: a rounded, raised lip all round its outline (and down both sides of the notch) that catches
-    the light on one side, and below it a dark rust-olive wall flaring out to the water, broader on the side away from the sun */
+/** the thickness of a leaf, nearly all of it under water: a sliver of green edge down to the waterline, then the body of
+    the pad showing dim through the water round its outline, fading out, a little broader on the side away from the sun.
+    Follows the outline and both sides of the notch */
 function padEdge(p, coarse, gap){
   const r = p.r, c = Math.cos(p.rot), n = Math.sin(p.rot), big = 0.34 + r*0.028;
   const sx = 0.6*big, sz = 0.75*big, shade = [c*sx + n*sz, -n*sx + c*sz];      // away from the light, in the leaf's own frame
@@ -632,15 +633,16 @@ function padEdge(p, coarse, gap){
   for(const b of [0.1, 0.4, 0.7, 0.93]) at(gap, b, ...first);
   for(let i = 0; i <= arc; i++){ const th = gap + i/arc*(end - gap); at(th, 1, Math.cos(th), Math.sin(th)); }
   for(const b of [0.93, 0.7, 0.4, 0.1]) at(end, b, ...last);
-  // across the edge: how far out from the outline, how high, and which way the surface faces (out, up)
-  const lip = [[-big*1.3, 0.02, -0.5, 1], [-big*0.6, big*0.4, -0.1, 1], [0, big*0.33, 0.55, 0.85], [big*0.3, 0, 1, 0.2]];
-  const wall = [[big*0.3, 0, 1, 0.35], [big*0.75, -0.9, 1, 0.1]];
-  return [[lip, 'pad' + p.tex, [1.03, 1.04, 0.92], 0.15], [wall, 'white', [0.27, 0.23, 0.09], 0.15]].map(([profile, tex_, tint, gloss]) => {
+  // across the edge: how far out from the outline, how far down, how much of the shade-side spread
+  const bands = [
+    [[[0, 0, 0], [0.04, -0.42, 0]], 'pad' + p.tex, [0.72, 0.76, 0.62], 1],
+    [[[0, -0.4, 0], [big*0.75, -1.3, 0.6]], 'white', [0.11, 0.21, 0.08], 0.7],
+    [[[big*0.75, -1.3, 0.6], [big*1.5, -2.3, 1]], 'white', [0.05, 0.13, 0.06], 0.32]];
+  return bands.map(([profile, tex_, tint, alpha]) => {
     const data = [];
-    grid(data, line.length - 1, profile.length - 1, (a, b) => { const q = line[Math.round(a*(line.length - 1))], k = Math.round(b*(profile.length - 1)), [out, up, no, ny] = profile[k];
-      const low = profile === wall && k === 1 ? 1 : 0;
-      return [q.x + q.ox*out + shade[0]*low, q.y + up, q.z + q.oz*out + shade[1]*low, ...unit([q.ox*no, ny, q.oz*no]), q.u, q.v]; });
-    return { data, tex: tex_, tint, gloss };
+    grid(data, line.length - 1, 1, (a, b) => { const q = line[Math.round(a*(line.length - 1))], [out, y, spread] = profile[Math.round(b)];
+      return [q.x + q.ox*out + shade[0]*spread, q.y*(1 - Math.round(b)*0.5) + y, q.z + q.oz*out + shade[1]*spread, ...unit([q.ox*0.5, 0.85, q.oz*0.5]), q.u, q.v]; });
+    return { data, tex: tex_, tint, gloss: 0, alpha };
   });
 }
 function padMesh(p, coarse, raw){
@@ -663,7 +665,7 @@ function padMesh(p, coarse, raw){
   }
   if(raw) return parts;
   return parts.map(q => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q.data), gl.STATIC_DRAW);
-    return { buf, count: q.data.length/8, tex: q.tex, tint: q.tint, gloss: q.gloss, leaf: q.leaf }; });
+    return { buf, count: q.data.length/8, tex: q.tex, tint: q.tint, gloss: q.gloss, leaf: q.leaf, alpha: q.alpha }; });
 }
 /** a koi's eye seen head on: pale silver rim, mottled gold iris darkening at its edge, big black pupil, a glint of sky */
 function eyeSkin(blue){      // blue: the white koi's, baby blue round a dark blue centre
@@ -733,7 +735,7 @@ function floatPads(list, t, dt){
   return moving;
 }
 function posePads(t){
-  for(const p of PADS) p.at = [p.hx + p.x + Math.sin(t*0.21 + p.ph)*0.9, PAD_Y + p.lift + Math.sin(t*0.9 + p.ph*3)*0.16 + Math.sin(t*7 + p.ph)*(p.wob || 0)*0.45, p.hz + p.z + Math.cos(t*0.17 + p.ph*2)*0.9, p.rot + (p.clock ? 0 : Math.sin(t*0.13 + p.ph)*0.13 + (p.turn || 0))];      // the clock's notch stays at 12
+  for(const p of PADS) p.at = [p.hx + p.x + Math.sin(t*0.21 + p.ph)*0.9, PAD_Y + p.lift*0.2 + Math.sin(t*0.9 + p.ph*3)*0.05 + Math.sin(t*7 + p.ph)*(p.wob || 0)*0.14, p.hz + p.z + Math.cos(t*0.17 + p.ph*2)*0.9, p.rot + (p.clock ? 0 : Math.sin(t*0.13 + p.ph)*0.13 + (p.turn || 0))];      // the clock's notch stays at 12
 }
 /* ---------- the leaves round the bank: a dense fringe that only shows once the view comes down ----------
    They lie outside the overhead window and never move, so they are all baked into one mesh for each texture. */
@@ -750,13 +752,13 @@ function edgePads(){
   }
   const bins = {};
   for(const p of list) for(const q of padMesh(p, true, true)){
-    const key = q.tex + q.tint, bin = bins[key] || (bins[key] = { data: [], tex: q.tex, tint: q.tint, gloss: q.gloss });
+    const key = q.tex + q.tint, bin = bins[key] || (bins[key] = { data: [], tex: q.tex, tint: q.tint, gloss: q.gloss, alpha: q.alpha });
     const c = Math.cos(p.rot), n = Math.sin(p.rot), d = q.data;
-    for(let i = 0; i < d.length; i += 8) bin.data.push(c*d[i] - n*d[i+2] + p.hx, d[i+1] + PAD_Y + p.lift, n*d[i] + c*d[i+2] + p.hz,
+    for(let i = 0; i < d.length; i += 8) bin.data.push(c*d[i] - n*d[i+2] + p.hx, d[i+1] + PAD_Y + p.lift*0.2, n*d[i] + c*d[i+2] + p.hz,
       c*d[i+3] - n*d[i+5], d[i+4], n*d[i+3] + c*d[i+5], d[i+6], d[i+7]);
   }
   return { count: list.length, parts: Object.values(bins).map(b => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.data), gl.STATIC_DRAW);
-    return { buf, count: b.data.length/8, tex: b.tex, tint: b.tint, gloss: b.gloss }; }) };
+    return { buf, count: b.data.length/8, tex: b.tex, tint: b.tint, gloss: b.gloss, alpha: b.alpha }; }) };
 }
 /** what grows up out of the shallows round the bank: stands of cattail, iris in flower and soft rush. Lower on the
     near side, so as not to stand in the way of the view. Baked once, like the fringe of pads. */
@@ -801,8 +803,14 @@ function drawPads(){
   use(body); gl.uniform1f(body.u.dry, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.caustic);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
   gl.disable(gl.BLEND); gl.depthMask(true);
-  for(const p of PADS) for(const part of p.parts) one(part, p.at, part.tint, 1, part.gloss);
-  if(elev < 89.5){ if(!edge){ edge = edgePads(); edge.parts.push(...edgePlants()); } for(const part of edge.parts) one(part, [0, 0, 0, 0], part.tint, 1, part.gloss); }
+  if(elev < 89.5 && !edge){ edge = edgePads(); edge.parts.push(...edgePlants()); }
+  // solid parts first, then what shows through the water, blended over and leaving no mark in the depth buffer
+  for(const sunk of [false, true]){
+    if(sunk){ gl.enable(gl.BLEND); gl.depthMask(false); }
+    for(const p of PADS) for(const part of p.parts) if((part.alpha < 1) === sunk) one(part, p.at, part.tint, sunk ? part.alpha : 1, part.gloss);
+    if(elev < 89.5) for(const part of edge.parts) if((part.alpha < 1) === sunk) one(part, [0, 0, 0, 0], part.tint, sunk ? part.alpha : 1, part.gloss);
+  }
+  gl.depthMask(true);
   gl.uniform4f(body.u.move, 0, 0, 0, 0); gl.uniform1f(body.u.dry, 0); gl.enable(gl.BLEND);
 }
 /* ---------- solid shapes for the stems, frogs and dragonflies ---------- */

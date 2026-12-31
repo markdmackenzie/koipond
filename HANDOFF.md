@@ -177,3 +177,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.61 (test link only; public is 0.59)
 - `padEdge()`: rounded lip plus flared rust-olive wall on every pad (notch included), wall broader away from the light. No cast shadows (Marco asked for none earlier).
+
+## Build 0.62 (test link only; public is 0.59)
+- Marco rejected 0.61's raised lip as fake: the top must be at or just above water level and the thickness mostly under water. `PAD_Y` 0.4, `UNDER` 0.15, less bob; `padEdge()` is now a waterline sliver plus two translucent submerged bands.
