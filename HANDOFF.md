@@ -183,3 +183,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.63 (published; public is 0.63)
 - Marco found 0.62's edge too uniform and dark. `padEdge()` now varies round each leaf: lifted bronze slivers, awash translucent leaf, faint submerged shade. Keep the edge subtle and irregular.
+
+## Build 0.64 (test link only; public is 0.63)
+- Bubbles: `blow()` / `bubbleMesh()`, a group every 6-16 s, about half from a koi's nose, rising, lingering at the surface, sometimes leaving a small ring.

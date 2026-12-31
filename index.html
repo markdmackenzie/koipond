@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.63 · 2026-12-31</div>
+<div class="note" id="build">build 0.64 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -572,7 +572,7 @@ function setup(){
   ribbon = gl.createBuffer();
   const small = canv(256, 256); small.getContext('2d').drawImage(Pond.tile(), 0, 0, 256, 256);
   tex.caustic = texture(small, true); tex.fin = FISH.map((f, n) => { const fin = texture(finSkin(f, n)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return fin; }); tex.skin = FISH.map((f, n) => texture(skin(f, n)));
-  padGen++; [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
+  padGen++; tex.bubble = texture(bubbleSkin()); [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
   const flat = canv(4, 4), q = flat.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); tex.white = texture(flat);
   tex.marks = null;
 }
@@ -1346,6 +1346,42 @@ function onWater(px, py){ const x = px/W*2 - 1, y = 1 - py/H*2, d = add(add(cam.
 
 /* ---------- what lies on the surface: rings, flakes, splashes (drawn as before, then laid on the water) ---------- */
 const marks = canv(1, 1); let OX = 1, OZ = 1;
+/* ---------- bubbles: now and then a little string of them, up from the deep or breathed out by a koi ---------- */
+let BUBBLES = [], nextBubbles = null;
+function bubbleSkin(){
+  const c = canv(64, 64), q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 4, 32, 32, 30);
+  for(const [at, colr] of [[0, 'rgba(210,238,255,0.22)'], [0.55, 'rgba(215,240,255,0.34)'], [0.76, 'rgba(240,251,255,1)'], [0.9, 'rgba(170,215,240,0.8)'], [1, 'rgba(120,180,215,0)']]) gr.addColorStop(at, colr);
+  q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
+  q.fillStyle = 'rgba(255,255,255,0.95)'; q.beginPath(); q.arc(22, 21, 7.5, 0, 7); q.fill();
+  q.fillStyle = 'rgba(255,255,255,0.55)'; q.beginPath(); q.arc(43, 44, 2.8, 0, 7); q.fill();
+  return c;
+}
+/** let a fresh lot go: from a koi's mouth if one is in view and deep enough (and the toss says so), else from the bottom */
+function blow(t){
+  const breathers = Math.random() < 0.55 ? Object.keys(HEADS).map(Number).filter(n => DEPTH[n].at > 8 && DEPTH[n].at < 50 && onScreen(n, 0)) : [];
+  let x, y, z;
+  if(breathers.length){ const n = breathers[Math.floor(Math.random()*breathers.length)]; [x, z] = HEADS[n].nose; y = -DEPTH[n].at; }
+  else { z = between(VIEW.z0 + 8, VIEW.z1 - 8); x = between(-1, 1)*(halfWide(z) - 6); y = -between(35, 55); }
+  const many = 3 + Math.floor(Math.random()*(breathers.length ? 5 : 8));
+  for(let i = 0, born = t; i < many; i++, born += between(0.08, 0.35))
+    BUBBLES.push({ born, x: x + between(-2.6, 2.6), y, z: z + between(-2.6, 2.6), r: between(0.6, 1.7), v: between(9, 14), ph: between(0, 7), top: null });
+}
+/** move them up, burst those that have sat long enough, and build this frame's little discs, each turned to face us */
+function bubbleMesh(t, dt){
+  if(nextBubbles === null) nextBubbles = t + between(3, 6);
+  if(t > nextBubbles){ nextBubbles = t + between(6, 16); blow(t); }
+  const out = [], R = unit(cam.r), U = unit(cam.u), face = unit(cross(R, U));      // (the camera's own two are not unit length)
+  if(dot(face, cam.f) > 0) for(let i = 0; i < 3; i++) face[i] = -face[i];
+  BUBBLES = BUBBLES.filter(b => {
+    if(t < b.born) return true;
+    if(b.top === null){ b.y += b.v*(0.7 + b.r*0.35)*dt;      // the bigger ones climb faster
+      if(b.y >= 0){ b.y = 0; b.top = t + between(0.2, 1.1); if(Math.random() < 0.45) ringAt(b.x, b.z, t, 0.22); } }
+    else if(t > b.top) return false;
+    const sway = b.top === null ? 0.9 : 0, at = [b.x + Math.sin(t*4.3 + b.ph)*sway, b.y, b.z + Math.cos(t*3.7 + b.ph)*sway], r = b.r*(b.top === null ? 1 : 1.12);
+    grid(out, 1, 1, (a, c) => [...add(add(at, R, (a - 0.5)*2*r), U, (0.5 - c)*2*r), ...face, a, c]);
+    return true; });
+  return out;
+}
 function surfaceMarks(t){
   const q = marks.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, marks.width, marks.height);
   g = q; k = marks.width/(2*OX); cx = marks.width/2; cy = marks.height/2;
@@ -1430,6 +1466,7 @@ function render(){
   gl.uniform1f(body.u.under, 0); gl.uniform1f(body.u.soft, 0);
   // the lily stems show just beneath their leaves and soon vanish; sooner from low down, where less can be seen into the water
   gl.uniform1f(body.u.sink, 48 - 26*cam.low); draw(stemMesh(t), tex.white, [0.30, 0.40, 0.18], 0.85 - 0.25*cam.low, 0.05); gl.uniform1f(body.u.sink, 0);
+  gl.uniform1f(body.u.soft, 1); draw(bubbleMesh(t, dt), tex.bubble, [1.1, 1.15, 1.2], 0.95, 0); gl.uniform1f(body.u.soft, 0);
   surfaceMarks(t);
   gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   use(lid); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -1444,7 +1481,7 @@ function render(){
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
   gl.depthMask(true); gl.uniform1f(body.u.dry, 0);
-  return hopping || flying || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
+  return hopping || flying || BUBBLES.length > 0 || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
 }
 /** what shows from overhead is where the koi live; the pond's edge lies well outside it */
 function measureView(){
