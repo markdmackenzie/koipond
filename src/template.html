@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.62 · 2026-12-31</div>
+<div class="note" id="build">build 0.63 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -484,9 +484,9 @@ function replant(){
     if(pad){ f.pad = pad; if(f.state === 'up'){ f.state = 'come'; f.since = t; } }      // a sitter moves straight across
     else { f.state = 'away'; f.until = t + 5; } }
 }
-/** the thickness of a leaf, nearly all of it under water: a sliver of green edge down to the waterline, then the body of
-    the pad showing dim through the water round its outline, fading out, a little broader on the side away from the sun.
-    Follows the outline and both sides of the notch */
+/** the edge of a leaf is never the same twice round: here it lifts a hair and shows a sliver of its bronze underside,
+    there the water washes over it so the leaf carries on dimly below, and on the side away from the sun a faint soft
+    body shows beneath. Follows the outline and both sides of the notch */
 function padEdge(p, coarse, gap){
   const r = p.r, c = Math.cos(p.rot), n = Math.sin(p.rot), big = 0.34 + r*0.028;
   const sx = 0.6*big, sz = 0.75*big, shade = [c*sx + n*sz, -n*sx + c*sz];      // away from the light, in the leaf's own frame
@@ -497,15 +497,17 @@ function padEdge(p, coarse, gap){
   for(const b of [0.1, 0.4, 0.7, 0.93]) at(gap, b, ...first);
   for(let i = 0; i <= arc; i++){ const th = gap + i/arc*(end - gap); at(th, 1, Math.cos(th), Math.sin(th)); }
   for(const b of [0.93, 0.7, 0.4, 0.1]) at(end, b, ...last);
-  // across the edge: how far out from the outline, how far down, how much of the shade-side spread
-  const bands = [
-    [[[0, 0, 0], [0.04, -0.42, 0]], 'pad' + p.tex, [0.72, 0.76, 0.62], 1],
-    [[[0, -0.4, 0], [big*0.75, -1.3, 0.6]], 'white', [0.11, 0.21, 0.08], 0.7],
-    [[[big*0.75, -1.3, 0.6], [big*1.5, -2.3, 1]], 'white', [0.05, 0.13, 0.06], 0.32]];
-  return bands.map(([profile, tex_, tint, alpha]) => {
+  // round the edge: 'lie' runs from awash (below 0) to lifted (above 0), differently on every leaf
+  const lie = k => { const t = k/(line.length - 1)*Math.PI*2; return Math.sin(t*2 + p.ph*2.3) + 0.65*Math.sin(t*3 - p.ph*1.7) + 0.3*Math.sin(t*7 + p.ph*4.1); };
+  const sunless = q => clamp01((q.ox*shade[0] + q.oz*shade[1])/Math.hypot(...shade)*0.7 + 0.45);
+  const bands = [      // [how wide the band is at a point, how far down its outer side goes, texture, colour, how solid]
+    [(q, m) => big*0.55*clamp01((m - 0.25)/0.9), -0.16, 'white', [0.42, 0.28, 0.13], 1],
+    [(q, m) => big*1.5*clamp01((-m - 0.2)/1.0), -0.5, 'pad' + p.tex, [0.80, 0.90, 0.72], 0.5],
+    [(q, m) => big*(0.35 + 0.9*sunless(q))*(0.75 + 0.25*Math.sin(m*2.1 + p.ph)), -1.1, 'white', [0.16, 0.33, 0.12], 0.26]];
+  return bands.map(([wide, down, tex_, tint, alpha]) => {
     const data = [];
-    grid(data, line.length - 1, 1, (a, b) => { const q = line[Math.round(a*(line.length - 1))], [out, y, spread] = profile[Math.round(b)];
-      return [q.x + q.ox*out + shade[0]*spread, q.y*(1 - Math.round(b)*0.5) + y, q.z + q.oz*out + shade[1]*spread, ...unit([q.ox*0.5, 0.85, q.oz*0.5]), q.u, q.v]; });
+    grid(data, line.length - 1, 1, (a, b) => { const k = Math.round(a*(line.length - 1)), q = line[k], e = Math.round(b), w = wide(q, lie(k))*e, pull = tex_ === 'white' ? 1 : 1 - e*0.12;
+      return [q.x + q.ox*w, q.y + (e ? down : -0.02), q.z + q.oz*w, ...unit([q.ox*0.3, 0.95, q.oz*0.3]), 0.5 + (q.u - 0.5)*pull, 0.5 + (q.v - 0.5)*pull]; });
     return { data, tex: tex_, tint, gloss: 0, alpha };
   });
 }
@@ -670,7 +672,7 @@ function drawPads(){
   if(elev < 89.5 && !edge){ edge = edgePads(); edge.parts.push(...edgePlants()); }
   // solid parts first, then what shows through the water, blended over and leaving no mark in the depth buffer
   for(const sunk of [false, true]){
-    if(sunk){ gl.enable(gl.BLEND); gl.depthMask(false); }
+    if(sunk){ gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); }      // (the frame before leaves another blend set)
     for(const p of PADS) for(const part of p.parts) if((part.alpha < 1) === sunk) one(part, p.at, part.tint, sunk ? part.alpha : 1, part.gloss);
     if(elev < 89.5) for(const part of edge.parts) if((part.alpha < 1) === sunk) one(part, [0, 0, 0, 0], part.tint, sunk ? part.alpha : 1, part.gloss);
   }

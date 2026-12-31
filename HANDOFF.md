@@ -180,3 +180,6 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 
 ## Build 0.62 (test link only; public is 0.59)
 - Marco rejected 0.61's raised lip as fake: the top must be at or just above water level and the thickness mostly under water. `PAD_Y` 0.4, `UNDER` 0.15, less bob; `padEdge()` is now a waterline sliver plus two translucent submerged bands.
+
+## Build 0.63 (test link only; public is 0.59)
+- Marco found 0.62's edge too uniform and dark. `padEdge()` now varies round each leaf: lifted bronze slivers, awash translucent leaf, faint submerged shade. Keep the edge subtle and irregular.
