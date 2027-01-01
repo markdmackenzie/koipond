@@ -213,4 +213,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.84 (went public with 0.86): `mirrorGeese` projects the flock's mirror image onto the water canvas; lid shader ripples it (`mirror`, `shine`). Distance now 900-3600.
 - 0.85 (went public with 0.86): nothing is selectable (CSS on *, selectstart/contextmenu/dragstart cancelled).
 - 0.86 (went public with 0.86): `stirred(t)` feeds rings and feeding fish to the lid shader (`stir[24]`) to disturb the reflection.
-- 0.87 (test link only; public is 0.86): fins by state: `FIN.row` (per-side stroke) and `FIN.drive` (tail/body effort) in `stir`.
+- 0.87 (went public with 0.87): fins by state: `FIN.row` (per-side stroke) and `FIN.drive` (tail/body effort) in `stir`.
