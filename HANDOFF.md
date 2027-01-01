@@ -208,5 +208,5 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.80 (went public with 0.80): geese (newFlock/gooseMeshes), 7–12, every 90–120 s while sky shows (first one ~3 s after), anchored above the horizon at SKEIN_FAR.
 - 0.80 published 2026-12-31: public is now 0.80.
 - 0.81 (went public as 0.81): what is in the air is cut out of the clock sheet (`aloft`, `cutOut` in zen.js); the dark band under each pad is removed. Marco wants NO shadows anywhere.
-- 0.82 (test link only; public is 0.81): BARK colours and per-tree trunk shapes; side limbs removed, branches leafy; geese V is horizontal (SLANT, F.yaw).
-- 0.83 (test link only; public is 0.81): goose tints muted + SKY_HAZE; per-flock distance D (1150-3250) and height, bounded by the sky at elev 30.
+- 0.82 (went public with 0.83): BARK colours and per-tree trunk shapes; side limbs removed, branches leafy; geese V is horizontal (SLANT, F.yaw).
+- 0.83 (went public with 0.83): goose tints muted + SKY_HAZE; per-flock distance D (1150-3250) and height, bounded by the sky at elev 30.
