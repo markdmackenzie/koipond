@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.74 · 2026-12-31</div>
+<div class="note" id="build">build 0.75 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -403,8 +403,14 @@ void main(){
 }`;
 /* foliage: little sprays of leaves, facing our side of the pond, lit as part of the rounded mass they sit on. Solid where the
    leaf is thick, then a second faint pass to feather the edges */
-const LEAF_VS = `attribute vec3 p, n, c; attribute vec2 q, t; uniform mat4 vp; uniform vec3 across, upward; varying vec3 P, N, C; varying vec2 T;
-void main(){ P = p + across*q.x + upward*q.y; N = n; C = c; T = t; gl_Position = vp*vec4(P, 1.0); }`;
+const LEAF_VS = `attribute vec3 p, n, c; attribute vec2 q, t; uniform mat4 vp; uniform vec3 across, upward; uniform float time; varying vec3 P, N, C; varying vec2 T;
+void main(){
+  float willow = step(0.376, t.x)*step(t.x, 0.499), high = clamp(p.y/130.0, 0.0, 1.0), ph = p.x*0.031 + p.z*0.023;
+  float gust = 0.65 + 0.35*sin(time*0.23 + p.x*0.004 - p.z*0.003);
+  vec3 drift = vec3(sin(time*1.13 + ph), 0.0, 0.5*cos(time*0.87 + ph*1.3))*gust*mix(0.35 + 1.5*high, 2.0 + 3.5*(1.0 - high), willow);
+  float a = sin(time*2.9 + p.x*0.37 + p.y*0.29)*0.13*gust*(1.0 - willow);
+  vec2 k = vec2(q.x*cos(a) - q.y*sin(a), q.x*sin(a) + q.y*cos(a));
+  P = p + drift + across*k.x + upward*k.y; N = n; C = c; T = t; gl_Position = vp*vec4(P, 1.0); }`;
 const LEAF_FS = `uniform sampler2D spray; uniform vec3 eye; uniform float soft; varying vec3 P, N, C; varying vec2 T; ${HAZE_GLSL}
 void main(){
   vec4 s = texture2D(spray, T);
@@ -414,14 +420,21 @@ void main(){
   gl_FragColor = vec4(mix(rgb, MIST, smoothstep(900.0, 7500.0, length(P - eye))), soft < 0.5 ? 1.0 : s.a*1.7);
 }`;
 function sprayTexture(){
-  const c = canv(256, 128), q = c.getContext('2d'), rnd = seeded(613);      // left: a leafy spray. right: a willow sprig
-  q.fillStyle = 'rgba(190,190,190,0)'; q.fillRect(0, 0, 256, 128);
-  for(let i = 0; i < 75; i++){ const a = rnd()*Math.PI*2, d = Math.sqrt(rnd())*50, x = 64 + Math.cos(a)*d, y = 64 + Math.sin(a)*d, v = Math.floor(150 + rnd()*105);
-    q.fillStyle = `rgba(${v},${v},${v},${0.75 + rnd()*0.25})`; q.save(); q.translate(x, y); q.rotate(a + rnd()*1.4 - 0.7); q.beginPath(); q.ellipse(0, 0, 8 + rnd()*5, 3.5 + rnd()*2.5, 0, 0, Math.PI*2); q.fill(); q.restore(); }
+  // eight cells across: 0 small leaves, 1 maple, 2 blossom, 3 willow sprig, 4 pine needles (the rest spare)
+  const c = canv(1024, 128), q = c.getContext('2d'), rnd = seeded(613), grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
+  /** draw n things scattered over a round tuft in a cell, each turned its own way */
+  const tuft = (cell, n, reach, draw) => { for(let i = 0; i < n; i++){ const a = rnd()*Math.PI*2, d = Math.sqrt(rnd())*reach; q.save(); q.translate(cell*128 + 64 + Math.cos(a)*d, 64 + Math.sin(a)*d); q.rotate(a + rnd()*1.4 - 0.7); draw(Math.floor(150 + rnd()*105)); q.restore(); } };
+  tuft(0, 110, 51, v => { q.fillStyle = grey(v, 0.75 + rnd()*0.25); q.beginPath(); q.ellipse(0, 0, 6 + rnd()*3.5, 3 + rnd()*1.8, 0, 0, Math.PI*2); q.fill(); });
+  tuft(1, 38, 45, v => { const r = 10 + rnd()*5; q.fillStyle = grey(v); q.beginPath();      // five sharp points, the middle one longest
+    [[0, 1], [0.7, 0.34], [1.25, 0.8], [1.95, 0.34], [2.6, 0.62], [3.14, 0.22], [3.68, 0.62], [4.33, 0.34], [5.03, 0.8], [5.58, 0.34]].forEach(([t, k], i) => q[i ? 'lineTo' : 'moveTo'](Math.cos(t)*r*k, Math.sin(t)*r*k)); q.closePath(); q.fill(); });
+  tuft(2, 46, 49, v => { const r = 3.6 + rnd()*1.6; q.fillStyle = grey(Math.min(255, v + 25));
+    for(let k = 0; k < 5; k++){ q.beginPath(); q.ellipse(Math.cos(k*1.2566)*r, Math.sin(k*1.2566)*r, r*0.92, r*0.72, k*1.2566, 0, Math.PI*2); q.fill(); }
+    q.fillStyle = grey(110); q.beginPath(); q.arc(0, 0, r*0.42, 0, Math.PI*2); q.fill(); });
   // long narrow leaves hanging either side of a thin twig
-  q.fillStyle = 'rgba(150,150,150,0.9)'; q.fillRect(191, 2, 2.5, 124);
+  q.fillStyle = 'rgba(150,150,150,0.9)'; q.fillRect(447, 2, 2.5, 124);
   for(let i = 0; i < 30; i++){ const side = i % 2 ? 1 : -1, y = 4 + i*3.4 + rnd()*4, v = Math.floor(165 + rnd()*90), len = 15 + rnd()*9, lean = 0.28 + rnd()*0.35;
-    q.fillStyle = `rgb(${v},${v},${v})`; q.save(); q.translate(192, y); q.rotate(Math.PI/2 - side*lean); q.beginPath(); q.ellipse(len, 0, len, 3.4, 0, 0, Math.PI*2); q.fill(); q.restore(); }
+    q.fillStyle = grey(v); q.save(); q.translate(448, y); q.rotate(Math.PI/2 - side*lean); q.beginPath(); q.ellipse(len, 0, len, 3.4, 0, 0, Math.PI*2); q.fill(); q.restore(); }
+  tuft(4, 44, 40, v => { q.strokeStyle = grey(v); q.lineWidth = 2.2; q.beginPath(); for(let k = -2; k <= 2; k++){ q.moveTo(-5, 0); q.lineTo(12 + rnd()*5, k*3.8); } q.stroke(); });
   const id = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -433,15 +446,15 @@ function buildScene(){
   const paint = (data, colr, lit) => { const c = rgb(colr), k = pick(0.9, 1.1); for(let i = 0; i < data.length; i += 8){ const m = lit ? k*lit(data[i], data[i+1], data[i+2]) : k; out.push(data[i], data[i+1], data[i+2], data[i+3], data[i+4], data[i+5], c[0]*m, c[1]*m, c[2]*m); } };      // lit: how much light reaches that spot
   const leaves = [];
   /** one spray of leaves at p, facing n: size across, and how tall for its width */
-  const spray = (p, n, colr, size, tall, lit) => { const c = rgb(colr), k = pick(0.84, 1.18)*(lit ? lit(...p) : 1), th = tall ? pick(-0.25, 0.25) : pick(0, Math.PI*2), cs = Math.cos(th), sn = Math.sin(th), w = tall ? size*0.9 : size, h = tall ? size*2.1 : size;
-    for(const [u, v] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]){ const x = (u*2 - 1)*w, y = (v*2 - 1)*h; leaves.push(...p, ...n, c[0]*k, c[1]*k, c[2]*k, x*cs - y*sn, x*sn + y*cs, (tall ? 0.5 : 0) + u*0.5, tall ? 1 - v : v); } };      // (a sprig hangs: the top of its picture is up)
+  const spray = (p, n, colr, size, tall, lit, leaf = 0) => { const c = rgb(colr), k = pick(0.84, 1.18)*(lit ? lit(...p) : 1), th = tall ? pick(-0.25, 0.25) : pick(0, Math.PI*2), cs = Math.cos(th), sn = Math.sin(th), w = tall ? size*0.9 : size, h = tall ? size*2.1 : size;
+    for(const [u, v] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]){ const x = (u*2 - 1)*w, y = (v*2 - 1)*h; leaves.push(...p, ...n, c[0]*k, c[1]*k, c[2]*k, x*cs - y*sn, x*sn + y*cs, ((tall ? 3 : leaf) + 0.01 + u*0.98)/8, tall ? 1 - v : v); } };      // (a sprig hangs: the top of its picture is up)
   /** a lumpy round thing: a stone, a shrub, a clump of leaves. sprays: how much foliage to clothe it in; heart: the middle of
       the crown it belongs to, so the whole crown shades as one soft mass */
-  const lump = (c, rx, ry, rz, colr, rough, nu, nv, sprays = 0, heart = c, core = sprays ? 0.82 : 1, lit = null) => { const d8 = [], ph = pick(0, 9);
+  const lump = (c, rx, ry, rz, colr, rough, nu, nv, sprays = 0, heart = c, core = sprays ? 0.82 : 1, lit = null, leaf = 0) => { const d8 = [], ph = pick(0, 9);
     const soften = (at, nr) => { if(!sprays) return nr; const o = unit([at[0] - heart[0], at[1] - heart[1], at[2] - heart[2]]); return unit([nr[0]*0.55 + o[0]*0.45, nr[1]*0.55 + o[1]*0.45 + 0.1, nr[2]*0.55 + o[2]*0.45]); };
     for(let i = 0; i < sprays; i++){ const y = pick(-0.75, 1), a = pick(0, Math.PI*2), m = Math.sqrt(1 - y*y), d = [Math.cos(a)*m, y, Math.sin(a)*m], out_ = pick(0.86, 1.06);
       const at = [c[0] + d[0]*rx*out_, c[1] + d[1]*ry*out_, c[2] + d[2]*rz*out_];
-      spray(at, soften(at, unit([d[0]/rx, d[1]/ry, d[2]/rz])), colr, (rx + ry + rz)/3*pick(0.34, 0.5)*(sprays < 12 ? 1.35 : 1), false, lit); }
+      spray(at, soften(at, unit([d[0]/rx, d[1]/ry, d[2]/rz])), colr, (rx + ry + rz)/3*pick(0.34, 0.5)*(sprays < 12 ? 1.35 : 1), false, lit, leaf); }
     grid(d8, nu, nv, (a, b) => { const u = a*Math.PI*2, v = b*Math.PI, d = [Math.sin(v)*Math.cos(u), Math.cos(v), Math.sin(v)*Math.sin(u)];
       const j = 1 + rough*(Math.sin(d[0]*7 + ph)*Math.sin(d[1]*6 - ph) + Math.sin(d[2]*9 + d[0]*4 + ph));
       const at = [c[0] + d[0]*rx*j*core, c[1] + d[1]*ry*j*core, c[2] + d[2]*rz*j*core];
@@ -457,8 +470,8 @@ function buildScene(){
         for(let j = 0; j < many; j++){ const u = turn + (j + pick(-0.3, 0.3))/many*Math.PI*2, c = Math.cos(u), sn = Math.sin(u), len = r*pick(0.65, 1.2), y0 = y + pick(-0.025, 0.025)*h, sag = len*pick(0.25, 0.5), col = i % 2 ? '#2f5a35' : '#3a6b42';
           const at = (q, side) => { const w = Math.sin(Math.PI*(q*0.86 + 0.08))*len*0.27*side; return [x + c*len*q - sn*w, y0 + h*0.07*(1 - q) - sag*Math.sin(q*2.1) + sag*0.35*q*q*q - Math.abs(w)*0.35, z + sn*len*q + c*w]; };
           const d8 = []; grid(d8, far ? 2 : 4, 2, (q, b) => [...at(q, b*2 - 1), ...unit([c*0.45, 1, sn*0.45]), q, b]); paint(d8, col, lit);
-          for(let k = 0, m = far ? 2 : 5; k < m; k++){ const q = 0.3 + 0.75*(k + pick(0, 0.8))/m; spray(at(q, pick(-0.9, 0.9)), unit([c*0.5, 0.85, sn*0.5]), col, len*(far ? 0.3 : 0.17), false, lit); } } }
-      spray([x, h*1.03, z], unit([0, 0.6, 1]), '#3a6b42', h*0.035);
+          for(let k = 0, m = far ? 2 : 5; k < m; k++){ const q = 0.3 + 0.75*(k + pick(0, 0.8))/m; spray(at(q, pick(-0.9, 0.9)), unit([c*0.5, 0.85, sn*0.5]), col, len*(far ? 0.3 : 0.2), false, lit, 4); } } }
+      spray([x, h*1.03, z], unit([0, 0.6, 1]), '#3a6b42', h*0.035, false, null, 4);
       return; }
     const tones = { oak: ['#4b7a2c', '#5a8b31', '#3f6b28'], lime: ['#7fa63a', '#93b546', '#6c9535'], cherry: ['#f0b8cb', '#e99ab6', '#f8d3de'], maple: ['#b8432a', '#cf5a2c', '#9a3326'], willow: ['#8fae4c', '#a5bf5c', '#7b9c42'] }[kind];
     const top = h*(kind === 'maple' ? 0.55 : 0.68), R = h*(kind === 'maple' ? 0.34 : 0.27), lean = pick(-0.05, 0.05)*h;
@@ -470,7 +483,7 @@ function buildScene(){
     for(let i = 0; i < (far ? 8 : 24); i++){ const a = i*2.4 + pick(-0.5, 0.5), d = Math.sqrt((i + 0.5)/(far ? 8 : 24))*R*(far ? 1 : pick(1, 1.42)), y = top + pick(-0.45, 0.55)*R + R*0.7*(1 - d/R*0.65), s = R*pick(0.21, 0.37)*(far ? 1.55 : 1);
       const at = [x + lean + Math.cos(a)*d, y, z + Math.sin(a)*d];
       if(!far && i % 3 === 0) limb([[x + lean*0.7, top*pick(0.7, 0.95), z], [(x + lean + at[0])/2, (top + y)/2, (z + at[2])/2], at], [h*0.014, h*0.007, h*0.002], '#5d4330');      // a branch out to it
-      lump(at, s, s*0.78, s, one(tones), 0.2, far ? 6 : 8, far ? 4 : 5, far ? 12 : 22, heart, far ? 0.72 : 0.36, lit); }
+      lump(at, s, s*0.78, s, one(tones), 0.2, far ? 6 : 8, far ? 4 : 5, far ? 12 : 22, heart, far ? 0.72 : 0.36, lit, { maple: 1, cherry: 2 }[kind] || 0); }
     // a weeping willow: long whips of narrow leaves that arch out from the crown and then hang, each a different length
     if(kind === 'willow') for(let i = 0; i < (far ? 0 : 70); i++){ const a = pick(0, Math.PI*2), c = Math.cos(a), s = Math.sin(a), d0 = R*pick(0.1, 0.9), d1 = d0 + R*pick(0.35, 0.65),
         y0 = top + R*(0.85 - 0.75*(d0/R)*(d0/R)) + pick(-0.1, 0.1)*R, end = y0*(0.2 + 0.5*rnd()*rnd() + 0.2*(1 - d0/R)), tone_ = one(tones), n_ = 13;
@@ -493,20 +506,29 @@ function buildScene(){
   // trees: near ones behind and beside the pond, then belts farther back. The ones between us and the sun are kept low,
   // so the horizon shows over them
   const was = [elev, cam]; elev = 30; const eyeY = camera().eye[1]; [elev, cam] = was;
+  // the woods grow in groves: where you are decides what mostly grows there, with a stray of something else now and then
+  const grove = (x, z) => Math.sin(x*0.0061 + 1.3)*Math.sin(z*0.0047 + 0.4) + Math.sin((x + z)*0.0033 + 2);
+  const GREEN = ['#4b7a2c', '#5a8b31', '#3f6b28', '#7a9c38'], green = (x, z) => GREEN[Math.floor((Math.sin(x*0.009 - z*0.006) + 1)*1.99)];
+  const kindAt = (x, z) => { const g = grove(x, z) + pick(-0.3, 0.3); if(rnd() < 0.12) return one(kinds);
+    return g > 0.55 ? 'pine' : g < -1.05 ? (Math.sin(x*0.004 + z*0.002) > 0 ? 'cherry' : 'maple') : Math.sin(x*0.011 + z*0.008) > 0.25 ? 'lime' : 'oak'; };
   const sunSlope = SUN[0]/-SUN[2], off = (x, z) => Math.abs(x - sunSlope*(PB*2.2 - z)), open = z => 80 + (-z - PB)*0.16;
   const kinds = ['oak', 'oak', 'lime', 'pine', 'cherry', 'maple', 'willow', 'pine'];
   tree(-PA*0.95, -PB - 70, Math.min(165, eyeY*0.9), 'willow'); tree(PA*1.05, -PB - 120, Math.min(140, eyeY*0.8), 'cherry'); tree(-PA - 75, -PB*0.45, 115, 'maple'); tree(PA + 95, -PB*0.55, 150, 'oak');
   tree(-PA*0.45, -PB - 210, Math.min(150, eyeY*0.75), 'cherry'); tree(PA + 80, -PB*0.02, 95, 'pine'); tree(-PA - 110, PB*0.05, 130, 'lime');
   for(let i = 0; i < 34; i++){ const z = -PB - pick(230, 800), x = pick(-1, 1)*(PA + 140 + (-z - PB)*0.8), low = off(x, z) < open(z)*2.2;
-    if(off(x, z) > open(z)*0.6) tree(x, z, low ? Math.min(pick(80, 130), eyeY*0.62) : pick(110, 220), one(kinds)); }
-  for(let i = 0; i < 70; i++){ const z = -PB - pick(850, 2600), x = pick(-1, 1)*(PA + 260 + (-z - PB)*0.75); tree(x, z, Math.min(pick(90, 180), off(x, z) < open(z) ? eyeY*0.6 : 180), one(kinds), true); }
+    if(off(x, z) > open(z)*0.6) tree(x, z, low ? Math.min(pick(75, 135), eyeY*0.62) : pick(100, 235), kindAt(x, z)); }
+  for(let i = 0; i < 70; i++){ const z = -PB - pick(850, 2600), x = pick(-1, 1)*(PA + 260 + (-z - PB)*0.75); tree(x, z, Math.min(pick(75, 200), off(x, z) < open(z) ? eyeY*0.6 : 200), kindAt(x, z), true); }
   // the forest beyond: rows of simple crowns, spaced out and kept low as they recede, so the horizon shows over them
   for(let d = 520; d < 4600;){ const gap = 68 + d*0.028, half = PA + 320 + d*0.86;
-    for(let x = -half; x < half; x += gap){ const tx = x + pick(-0.4, 0.4)*gap, tz = -PB - d + pick(-0.4, 0.4)*gap, r = gap*pick(0.42, 0.62), h = Math.min(r*pick(1.7, 2.5), eyeY*0.6), tone = rnd();
-      if(tone < 0.28){ const d8 = [];      // a fir
-        grid(d8, 6, 1, (a, b) => { const u = a*Math.PI*2; return [tx + Math.cos(u)*r*0.7*b, h*1.2*(1 - b), tz + Math.sin(u)*r*0.7*b, ...unit([Math.cos(u), 0.7, Math.sin(u)]), a, b]; });
-        paint(d8, one(['#2f5a35', '#356640', '#2a5033'])); }
-      else lump([tx, h*0.62, tz], r, Math.min(r*0.85, h*0.55), r, tone < 0.33 ? one(['#b8632a', '#d99ab6']) : one(['#4b7a2c', '#5a8b31', '#3f6b28', '#7a9c38']), 0.14, 6, 4, 7); }
+    for(let x = -half; x < half; x += gap){ const tx = x + pick(-0.4, 0.4)*gap, tz = -PB - d + pick(-0.4, 0.4)*gap, r = gap*pick(0.36, 0.66), kind = kindAt(tx, tz);
+      const h = Math.min(r*pick(1.5, 2.8)*(rnd() < 0.09 ? 1.35 : 1), eyeY*0.64);
+      if(kind === 'pine'){ const colr = one(['#2f5a35', '#356640', '#2a5033']);      // a fir: ragged skirts one over another
+        for(let i = 0, m = d > 1900 ? 2 : 3; i < m; i++){ const d8 = [], jag = Array.from({ length: 7 }, () => pick(0.6, 1.18)), up = i*(m > 2 ? 0.3 : 0.4), w = r*0.72*(1 - i*0.24);
+          grid(d8, 7, 1, (a, b) => { const j = Math.round(a*7) % 7, u = a*Math.PI*2, k = w*b*jag[j]; return [tx + Math.cos(u)*k, h*(0.1 + up) + h*0.72*(1 - i*0.1)*(1 - b) - b*jag[j]*h*0.08, tz + Math.sin(u)*k, ...unit([Math.cos(u), 0.7, Math.sin(u)]), a, b]; });
+          paint(d8, colr); } }
+      else { const colr = kind === 'maple' ? '#b8632a' : kind === 'cherry' ? '#d99ab6' : kind === 'lime' ? '#7a9c38' : green(tx, tz), leaf = kind === 'maple' ? 1 : kind === 'cherry' ? 2 : 0, ry = Math.min(r*pick(0.7, 1.05), h*0.55), at = [tx, h*0.62, tz];
+        lump(at, r, ry, r, colr, 0.2, 6, 4, 7, at, 0.82, null, leaf);
+        if(rnd() < 0.35) lump([tx + pick(-0.6, 0.6)*r, h*0.62 + ry*pick(0.35, 0.8), tz + pick(-0.4, 0.4)*r], r*0.55, ry*0.6, r*0.55, colr, 0.2, 5, 3, 4, at, 0.82, null, leaf); } }
     d += gap*0.82; }
   for(let i = 0; i < 14; i++){ const side = i % 2 ? 1 : -1, x = side*(PA + pick(130, 420)), z = pick(-PB, PB*0.4); tree(x, z, pick(100, 200), one(kinds)); }
   if(scene){ gl.deleteBuffer(scene.buf); gl.deleteBuffer(scene.leafBuf); }
@@ -529,6 +551,7 @@ function drawScene(){
   const long_ = v => { const m = Math.hypot(...v); return v.map(a => a/m); };
   gl.uniformMatrix4fv(leafy.u.vp, false, cam.vp); gl.uniform3fv(leafy.u.eye, cam.eye); gl.uniform3fv(leafy.u.across, long_(cam.r)); gl.uniform3fv(leafy.u.upward, LEAF_UP);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.spray); gl.uniform1i(leafy.u.spray, 0);
+  gl.uniform1f(leafy.u.time, (performance.now()/1000) % 628.3185);      // (every rate in the breeze is a whole number of hundredths)
   gl.uniform1f(leafy.u.soft, 0); gl.drawArrays(gl.TRIANGLES, 0, scene.leafCount);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   gl.uniform1f(leafy.u.soft, 1); gl.drawArrays(gl.TRIANGLES, 0, scene.leafCount);

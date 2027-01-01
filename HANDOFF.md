@@ -200,3 +200,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.72 (test link only; public is 0.63): tree() rebuilt: open crowns with per-vertex light (lit), branches, boughed pines. Items 4–6 of the tree realism list (leaf shapes, forest variety, breeze) not done.
 - 0.73 (test link only; public is 0.63): cattail stands vary by age/height, lighter colours, thinner heads.
 - 0.74 (test link only; public is 0.63): leaf cards no longer pitch with the camera (LEAF_UP fixed at 35°), to stop patches popping in front of/behind firs during tilt. Awaiting Marco's confirmation.
+- 0.75 (test link only; public is 0.63): spray atlas of 8 cells (leaf index), kindAt() groves and ragged far firs, breeze in LEAF_VS (foliage only).
