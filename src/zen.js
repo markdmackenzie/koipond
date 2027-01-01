@@ -45,6 +45,21 @@ function drawClock(){
   g.strokeStyle = !sun ? 'rgba(24,44,20,0.6)' : dark ? 'rgba(255,255,255,0.6)' : 'rgba(138,121,78,0.38)';
   g.beginPath(); parts.forEach(trace); g.stroke();
   g.fillStyle = ink; for(const pts of parts){ g.beginPath(); trace(pts); g.fill(); }
+  cutOut(g);
+}
+/** rub out of the clock wherever something in the air covers it, so that it passes over the hands, not under */
+function cutOut(g){
+  const m = cam.vp, seenAt = (d, i) => { const X = d[i], Y = d[i+1], Z = d[i+2], w = m[3]*X + m[7]*Y + m[11]*Z + m[15];
+    return w > 0 && [((m[0]*X + m[4]*Y + m[8]*Z + m[12])/w + 1)*W/2, (1 - (m[1]*X + m[5]*Y + m[9]*Z + m[13])/w)*H/2]; };
+  g.globalCompositeOperation = 'destination-out';
+  for(const [solid, meshes] of aloft){ g.fillStyle = `rgba(0,0,0,${solid})`; g.beginPath();
+    for(const d of meshes){ const idx = d.idx, n = idx ? idx.length : d.length/8;
+      for(let i = 0; i + 2 < n; i += 3){ const [a, b, c] = [0, 1, 2].map(k => seenAt(d, 8*(idx ? idx[i+k] : i+k))); if(!a || !b || !c) continue;
+        // all wound the same way, so that overlapping faces add up and don't cancel
+        const flip = (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0]) < 0;
+        g.moveTo(...a); g.lineTo(...(flip ? c : b)); g.lineTo(...(flip ? b : c)); g.closePath(); } }
+    g.fill(); }
+  g.globalCompositeOperation = 'source-over';
 }
 
 /* Taps on the clock's centre. Three in quick succession set off a dart or a chase at once (a secret). On the sun each

@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.80 · 2026-12-31</div>
+<div class="note" id="build">build 0.81 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -532,8 +532,7 @@ function replant(){
     there the water washes over it so the leaf carries on dimly below, and on the side away from the sun a faint soft
     body shows beneath. Follows the outline and both sides of the notch */
 function padEdge(p, coarse, gap){
-  const r = p.r, c = Math.cos(p.rot), n = Math.sin(p.rot), big = 0.34 + r*0.028;
-  const sx = 0.6*big, sz = 0.75*big, shade = [c*sx + n*sz, -n*sx + c*sz];      // away from the light, in the leaf's own frame
+  const r = p.r, big = 0.34 + r*0.028;
   const line = [], arc = coarse ? 28 : 48;
   const at = (th, b, ox, oz) => { const wave = 1 + (Math.sin(th*7 + p.ph)*0.025 + Math.sin(th*3 - p.ph)*0.02)*b, curl = Math.pow(b, 5)*(0.5 + 0.5*Math.sin(th*2 + p.ph));
     const x = Math.cos(th)*b*wave, z = Math.sin(th)*b*wave; line.push({ x: x*r, y: curl*r*0.09, z: z*r, ox, oz, u: 0.5 + x*0.48, v: 0.5 + z*0.48 }); };
@@ -543,11 +542,8 @@ function padEdge(p, coarse, gap){
   for(const b of [0.93, 0.7, 0.4, 0.1]) at(end, b, ...last);
   // round the edge: 'lie' runs from awash (below 0) to lifted (above 0), differently on every leaf
   const lie = k => { const t = k/(line.length - 1)*Math.PI*2; return Math.sin(t*2 + p.ph*2.3) + 0.65*Math.sin(t*3 - p.ph*1.7) + 0.3*Math.sin(t*7 + p.ph*4.1); };
-  const sunless = q => clamp01((q.ox*shade[0] + q.oz*shade[1])/Math.hypot(...shade)*0.7 + 0.45);
   const bands = [      // [how wide the band is at a point, how far down its outer side goes, texture, colour, how solid]
-    [(q, m) => big*0.55*clamp01((m - 0.25)/0.9), -0.16, 'white', [0.42, 0.28, 0.13], 1],
-    [(q, m) => big*1.5*clamp01((-m - 0.2)/1.0), -0.5, 'pad' + p.tex, [0.80, 0.90, 0.72], 0.5],
-    [(q, m) => big*(0.35 + 0.9*sunless(q))*(0.75 + 0.25*Math.sin(m*2.1 + p.ph)), -1.1, 'white', [0.16, 0.33, 0.12], 0.26]];
+    [(q, m) => big*0.55*clamp01((m - 0.25)/0.9), -0.16, 'white', [0.42, 0.28, 0.13], 1]];
   return bands.map(([wide, down, tex_, tint, alpha]) => {
     const data = [];
     grid(data, line.length - 1, 1, (a, b) => { const k = Math.round(a*(line.length - 1)), q = line[k], e = Math.round(b), w = wide(q, lie(k))*e, pull = tex_ === 'white' ? 1 : 1 - e*0.12;
@@ -736,6 +732,7 @@ function edgePlants(){
   return Object.entries(bins).map(([tint, data]) => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
     return { buf, count: data.length/8, tex: 'white', tint: rgb(tint.replace('~', '')), gloss: 0.08, rustle: tint[0] === '~' ? 1 : 0 }; });
 }
+let aloft = [];      // [how solid, meshes] for what is in the air
 function drawPads(){
   for(const p of PADS) if(p.gen !== padGen){ p.parts = padMesh(p); p.gen = padGen; }
   const one = (part, at, tint, alpha, gloss) => { gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
@@ -1548,6 +1545,9 @@ function render(){
   for(const m of flies){ draw(m.bod, tex.white, m.tone ? [0.78, 0.16, 0.1] : [0.08, 0.5, 0.82], 1, 0.9); draw(m.eye, tex.white, m.tone ? [0.35, 0.05, 0.03] : [0.05, 0.22, 0.28], 1, 1.2); }
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
+  // the clock's hands are a sheet laid over the picture, so whatever passes above them has to be cut out of it
+  aloft = [[1, [...flies.flatMap(m => [m.bod, m.eye]), ...frogs.filter(m => m.y >= 0).flatMap(m => [m.skin, m.belly, m.gold, m.black]), ...Object.values(skein || {})]],
+    [0.6, flies.map(m => m.wing)]];
   gl.depthMask(true); gl.uniform1f(body.u.dry, 0);
   return hopping || flying || BUBBLES.some(b => !b.tiny) || !!Pond.chase || DART.some(d => t - d.at < 2.5) || !!(Object.keys(Pond._sim || {}).length || (Pond._splash || []).length || (Pond._food || []).length);
 }
