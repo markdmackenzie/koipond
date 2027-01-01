@@ -184,25 +184,26 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 ## Build 0.63 (published; public is 0.63)
 - Marco found 0.62's edge too uniform and dark. `padEdge()` now varies round each leaf: lifted bronze slivers, awash translucent leaf, faint submerged shade. Keep the edge subtle and irregular.
 
-## Build 0.64 (test link only; public is 0.63)
+## Build 0.64 (went public with 0.80)
 - Bubbles: `blow()` / `bubbleMesh()`, a group every 6-16 s, about half from a koi's nose, rising, lingering at the surface, sometimes leaving a small ring.
 
-## Build 0.65 (test link only; public is 0.63)
+## Build 0.65 (went public with 0.80)
 - Marco: 0.64's bubbles were uniform and unrealistic. Now `bubbleDraws()`: haze-to-sharp with depth, dome on breaking the surface, pop ring and droplets.
 - 0.65 also holds a screen wake lock, only when launched standalone (home screen). Needs iPadOS/iOS 18.4+ there.
-- 0.66 (test link only; public is 0.63): bubble groups every 1.8–4.5 s; frogs swim in at depth DIVE, hover, breathe() a string of bubbles, then climb slowly so the bubbles break first.
+- 0.66 (went public with 0.80): bubble groups every 1.8–4.5 s; frogs swim in at depth DIVE, hover, breathe() a string of bubbles, then climb slowly so the bubbles break first.
 - 0.66 also: SEEPS = three constant streams of tiny bubbles (tiny:true, no droplets, don't force 60 fps); bubble quads batched by kind+alpha.
-- 0.67 (test link only; public is 0.63): gulps()/mouthful() single-fish bubbles, deep fish every 6–14 s, risers 20% with 8 s cooldown.
-- 0.68 (test link only; public is 0.63): two SEEPS (every 0.35–0.6 s and 0.7–1.15 s). Fish bubbles bigger, `mouth:true` keeps them sharp when deep; deep fish every 2.5–5 s, risers 45% with 3 s cooldown.
-- 0.69 (test link only; public is 0.63): BLOOM_LIFT, sepals, shade part (tex.shade), petal rows tinted; frogs alpha by depth (m.a, 0 at -78); fixed belly draw that had been commented out since 0.55.
-- 0.70 (test link only; public is 0.63): FORMS + bloomOf(p) (seeded by ph; p.form cycles for pond pads) drive padMesh flowers and bloomSeat.
-- 0.71 (test link only; public is 0.63): removed the flower shade. Marco doesn't want cast shadows added (else they'd be needed everywhere).
-- 0.72 (test link only; public is 0.63): tree() rebuilt: open crowns with per-vertex light (lit), branches, boughed pines. Items 4–6 of the tree realism list (leaf shapes, forest variety, breeze) not done.
-- 0.73 (test link only; public is 0.63): cattail stands vary by age/height, lighter colours, thinner heads.
-- 0.74 (test link only; public is 0.63): leaf cards no longer pitch with the camera (LEAF_UP fixed at 35°), to stop patches popping in front of/behind firs during tilt. Awaiting Marco's confirmation.
-- 0.75 (test link only; public is 0.63): spray atlas of 8 cells (leaf index), kindAt() groves and ragged far firs, breeze in LEAF_VS (foliage only).
-- 0.76 (test link only; public is 0.63): breeze about 3× stronger and quicker (0.75's was invisible to Marco). Landscape is seeded, so the same every load for a given screen shape.
-- 0.77 (test link only; public is 0.63): GARDEN random seed per load (shrubs, beds, trees, forest, groves). Stones, pond planting and the seven framing trees' places and kinds stay fixed.
-- 0.78 (test link only; public is 0.63): willow drift cut to about a fifth; cattail bins prefixed '~' get body-shader `rustle`.
-- 0.79 (test link only; public is 0.63): GUST() envelope shared by foliage and cattails: still spells between gusts.
-- 0.80 (test link only; public is 0.63): geese (newFlock/gooseMeshes), 7–12, every 90–120 s while sky shows (first one ~3 s after), anchored above the horizon at SKEIN_FAR.
+- 0.67 (went public with 0.80): gulps()/mouthful() single-fish bubbles, deep fish every 6–14 s, risers 20% with 8 s cooldown.
+- 0.68 (went public with 0.80): two SEEPS (every 0.35–0.6 s and 0.7–1.15 s). Fish bubbles bigger, `mouth:true` keeps them sharp when deep; deep fish every 2.5–5 s, risers 45% with 3 s cooldown.
+- 0.69 (went public with 0.80): BLOOM_LIFT, sepals, shade part (tex.shade), petal rows tinted; frogs alpha by depth (m.a, 0 at -78); fixed belly draw that had been commented out since 0.55.
+- 0.70 (went public with 0.80): FORMS + bloomOf(p) (seeded by ph; p.form cycles for pond pads) drive padMesh flowers and bloomSeat.
+- 0.71 (went public with 0.80): removed the flower shade. Marco doesn't want cast shadows added (else they'd be needed everywhere).
+- 0.72 (went public with 0.80): tree() rebuilt: open crowns with per-vertex light (lit), branches, boughed pines. Items 4–6 of the tree realism list (leaf shapes, forest variety, breeze) not done.
+- 0.73 (went public with 0.80): cattail stands vary by age/height, lighter colours, thinner heads.
+- 0.74 (went public with 0.80): leaf cards no longer pitch with the camera (LEAF_UP fixed at 35°), to stop patches popping in front of/behind firs during tilt. Awaiting Marco's confirmation.
+- 0.75 (went public with 0.80): spray atlas of 8 cells (leaf index), kindAt() groves and ragged far firs, breeze in LEAF_VS (foliage only).
+- 0.76 (went public with 0.80): breeze about 3× stronger and quicker (0.75's was invisible to Marco). Landscape is seeded, so the same every load for a given screen shape.
+- 0.77 (went public with 0.80): GARDEN random seed per load (shrubs, beds, trees, forest, groves). Stones, pond planting and the seven framing trees' places and kinds stay fixed.
+- 0.78 (went public with 0.80): willow drift cut to about a fifth; cattail bins prefixed '~' get body-shader `rustle`.
+- 0.79 (went public with 0.80): GUST() envelope shared by foliage and cattails: still spells between gusts.
+- 0.80 (went public with 0.80): geese (newFlock/gooseMeshes), 7–12, every 90–120 s while sky shows (first one ~3 s after), anchored above the horizon at SKEIN_FAR.
+- 0.80 published 2026-12-31: public is now 0.80.
