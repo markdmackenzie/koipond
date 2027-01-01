@@ -1,5 +1,11 @@
 [
  {
+  "build": "0.85",
+  "items": [
+   "Touching or holding can no longer select the speaker button or anything else"
+  ]
+ },
+ {
   "build": "0.84",
   "items": [
    "When a flock is at the right distance, the geese are reflected, rippling, in the pond"
