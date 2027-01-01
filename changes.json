@@ -1,5 +1,11 @@
 [
  {
+  "build": "0.87",
+  "items": [
+   "Koi move their fins more like real ones: still when coasting, a slow uneven scull when hovering, flared to brake and turn"
+  ]
+ },
+ {
   "build": "0.86",
   "items": [
    "Splashes and feeding fish break up the geese's reflection"
