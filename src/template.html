@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.82 · 2026-12-31</div>
+<div class="note" id="build">build 0.83 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -1274,9 +1274,13 @@ function newFlock(t){
   goose(0, 0);
   for(const [side, m] of [[1, longer], [-1, n - 1 - longer]]) for(let k = 1, a = 0, u = 0; k <= m; k++){ a += between(0.65, 1.15)*0.85; u += between(0.65, 1.25)*0.42;
     goose(-a*gap + between(-0.18, 0.18)*gap, side*u*gap + between(-0.15, 0.15)*gap); }
-  const len = -Math.min(...geese.map(g => g.along)) + span*2, half = tx*SKEIN_FAR*1.08;
-  flock = { geese, dir, yaw: (Math.random() < 0.5 ? -1 : 1)*between(0.22, 0.36), span, gap, born: t, from: -half, speed: (2*half + len)/between(24, 34), len, half,
-    high: skyShowing(low)*between(0.6, 0.68), climb: between(-0.006, 0.012) };
+  // each flock at its own distance and height, held wholly below the top of the most tilted view
+  const far = between(0, 1), D = 1150 + 2100*far*far, sky = skyShowing(low);
+  const len = -Math.min(...geese.map(g => g.along)) + span*2, half = tx*D*1.08;
+  const reach = (Math.max(...geese.map(g => Math.abs(g.up)))*Math.sin(SLANT) + gap*0.25 + span*0.6)/(D*0.85);      // half the V's height, as an angle
+  const floor = sky*0.24 + reach, roof = Math.max(floor, sky*0.94 - reach);
+  flock = { geese, dir, yaw: (Math.random() < 0.5 ? -1 : 1)*between(0.22, 0.36), span, gap, born: t, from: -half, speed: (2*half + len)/(between(24, 34)*Math.sqrt(D/SKEIN_FAR)), len, half, D, haze: clamp01((D - 1150)/2100),
+    high: floor + (roof - floor)*Math.random() };
 }
 /** the flock's meshes, by colour */
 function gooseMeshes(t, dt){
@@ -1286,7 +1290,7 @@ function gooseMeshes(t, dt){
   const F = flock, lead = F.from + (t - F.born)*F.speed;
   if(lead - F.len > F.half){ flock = null; return null; }
   const out = { body: [], wing: [], dark: [], white: [], belly: [] };
-  const baseY = cam.eye[1] + SKEIN_FAR*Math.tan(F.high) + (lead - F.from)*F.climb, baseZ = cam.eye[2] - SKEIN_FAR;
+  const baseZ = cam.eye[2] - F.D;
   for(const g of F.geese){
     const glide = clamp01((Math.sin(t*g.glide[0] + g.glide[1]) - 0.86)/0.12);      // now and then one just holds its wings
     g.ph += Math.min(dt, 0.1)*Math.PI*2*g.rate*(1 + 0.1*Math.sin(t*0.43 + g.wob[1]));
@@ -1294,7 +1298,7 @@ function gooseMeshes(t, dt){
     // the V lies flat, and we look up at its plane at a slant: one arm is nearer (and so higher), the other farther
     const along = lead + g.along + Math.sin(t*g.wob[0] + g.wob[1])*F.gap*0.16, out_ = g.up + Math.sin(t*g.wob[2] + g.wob[3])*F.gap*0.15;
     const fwd = [F.dir*Math.cos(F.yaw), Math.sin(F.yaw)], X = fwd[0]*along - fwd[1]*out_*Math.cos(SLANT)*F.dir, Z = baseZ + g.deep*0.3 + fwd[1]*(along - F.from - F.half) + fwd[0]*out_*Math.cos(SLANT)*F.dir,
-      Y = baseY + out_*Math.sin(SLANT) + Math.sin(t*g.wob[0]*0.8 + g.wob[3])*F.gap*0.05 - beat*S*0.045, pitch = 0.05*Math.sin(t*g.wob[2]*1.3 + g.wob[1]), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(g.roll), sr = Math.sin(g.roll);
+      Y = cam.eye[1] + (F.D - fwd[1]*along)*Math.tan(F.high) + out_*Math.sin(SLANT) + Math.sin(t*g.wob[0]*0.8 + g.wob[3])*F.gap*0.05 - beat*S*0.045, pitch = 0.05*Math.sin(t*g.wob[2]*1.3 + g.wob[1]), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(g.roll), sr = Math.sin(g.roll);
     // from the bird's own frame (x ahead, y up, z to one side), rolled a little to show us its wings, into the world
     const turn = (x, y, z) => { const a = x*cp - y*sp, b = x*sp + y*cp; const c2 = b*sr + z*cr; return [fwd[0]*a - fwd[1]*c2*F.dir, b*cr - z*sr, fwd[1]*a + fwd[0]*c2*F.dir]; };
     const put = (list, local) => { for(let i = 0; i < local.length; i += 8){ const p = turn(local[i], local[i+1], local[i+2]), q = turn(local[i+3], local[i+4], local[i+5]);
@@ -1316,7 +1320,8 @@ function gooseMeshes(t, dt){
   }
   return out;
 }
-const GOOSE_TINT = { body: [0.34, 0.28, 0.22], wing: [0.27, 0.22, 0.18], dark: [0.05, 0.05, 0.055], white: [0.9, 0.9, 0.86], belly: [0.66, 0.61, 0.52] };
+const GOOSE_TINT = { body: [0.52, 0.47, 0.42], wing: [0.46, 0.42, 0.39], dark: [0.2, 0.21, 0.24], white: [0.92, 0.92, 0.9], belly: [0.76, 0.73, 0.67] };
+const SKY_HAZE = [0.62, 0.74, 0.88];      // the farther off a flock, the more of the sky's colour it takes on
 function draw(data, texName, tint, alpha, gloss){
   if(!data.length) return;
   if(data.length > scratch.length) scratch = new Float32Array(data.length*2);
@@ -1555,7 +1560,7 @@ function render(){
   // what is above the water
   gl.uniform1f(body.u.dry, 1); gl.disable(gl.BLEND);
   for(const m of frogs) if(m.y >= 0) drawFrog(m);
-  const skein = gooseMeshes(t, dt); if(skein) for(const k in skein) draw(skein[k], tex.white, GOOSE_TINT[k], 1, 0.06);
+  const skein = gooseMeshes(t, dt); if(skein) for(const k in skein) draw(skein[k], tex.white, GOOSE_TINT[k].map((v, i) => v + (SKY_HAZE[i] - v)*(0.12 + 0.38*flock.haze)), 1, 0.06);
   for(const m of flies){ draw(m.bod, tex.white, m.tone ? [0.78, 0.16, 0.1] : [0.08, 0.5, 0.82], 1, 0.9); draw(m.eye, tex.white, m.tone ? [0.35, 0.05, 0.03] : [0.05, 0.22, 0.28], 1, 1.2); }
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);

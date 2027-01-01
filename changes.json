@@ -1,5 +1,12 @@
 [
  {
+  "build": "0.83",
+  "items": [
+   "Softer colors on the geese, hazier when far off",
+   "Each flock flies at its own distance and height, within the frame when fully tilted"
+  ]
+ },
+ {
   "build": "0.82",
   "items": [
    "Paler, more varied tree trunks, and no more bare limbs",
