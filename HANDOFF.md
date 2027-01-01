@@ -212,3 +212,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.83 (went public with 0.83): goose tints muted + SKY_HAZE; per-flock distance D (1150-3250) and height, bounded by the sky at elev 30.
 - 0.84 (test link only; public is 0.83): `mirrorGeese` projects the flock's mirror image onto the water canvas; lid shader ripples it (`mirror`, `shine`). Distance now 900-3600.
 - 0.85 (test link only; public is 0.83): nothing is selectable (CSS on *, selectstart/contextmenu/dragstart cancelled).
+- 0.86 (test link only; public is 0.83): `stirred(t)` feeds rings and feeding fish to the lid shader (`stir[24]`) to disturb the reflection.
