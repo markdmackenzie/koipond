@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.83 · 2026-12-31</div>
+<div class="note" id="build">build 0.84 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -614,12 +614,17 @@ function setup(){
        }
      }`, ['p', 'n', 't']);
   lid = program(`attribute vec2 p; uniform mat4 vp; uniform float size; varying vec2 w; void main(){ w = p*size; gl_Position = vp*vec4(w.x, 0.0, w.y, 1.0); }`,
-    `uniform sampler2D caustic, marks; uniform vec2 half_; uniform float time; varying vec2 w; ${WATER} ${POND_GLSL}
+    `uniform sampler2D caustic, marks; uniform sampler2D mirror; uniform float shine; uniform vec2 half_; uniform float time; varying vec2 w; ${WATER} ${POND_GLSL}
      void main(){
        if(pondR(w) > 1.0) discard;
        float a = net(caustic, w, time)*0.075*(1.0 - smoothstep(250.0, 900.0, length(w)));
        vec4 m = vec4(0.0); vec2 q = w/(2.0*half_) + 0.5; if(q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) m = texture2D(marks, q);
-       gl_FragColor = vec4(vec3(0.84,0.95,0.98)*a*(1.0 - m.a) + m.rgb, a + m.a - a*m.a);      // premultiplied
+       vec4 under_ = vec4(vec3(0.84,0.95,0.98)*a, a);
+       if(shine > 0.0){      // what is reflected wavers: pushed about by the ripples, and broken into bands
+         vec2 r = w + vec2(3.2*sin(w.y*0.17 + time*2.3) + 1.6*sin(w.y*0.43 - time*3.7 + w.x*0.07), 1.6*sin(w.x*0.12 + w.y*0.05 + time*1.9));
+         vec4 seen = texture2D(mirror, r/(2.0*half_) + 0.5)*shine*(0.8 + 0.2*sin(w.y*0.55 + time*2.6 + 2.0*sin(w.x*0.09)));
+         under_ = seen + under_*(1.0 - seen.a); }
+       gl_FragColor = m + under_*(1.0 - m.a);      // premultiplied
      }`, ['p']);
   elements = gl.createBuffer();
   quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
@@ -629,7 +634,7 @@ function setup(){
   padGen++; for(const kind of ['haze', 'sharp', 'dome', 'ring']) tex[kind] = texture(bubbleSkin(kind));
   [tex.eye, tex.eyeBlue] = [false, true].map(blue => { const e = texture(eyeSkin(blue)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return e; }); tex.frog0 = texture(frogSkin(0)); tex.frog1 = texture(frogSkin(1)); for(let v = 0; v < 3; v++) tex['pad' + v] = texture(padSkin(v)); tex.petalWhite = texture(petalSkin(false)); tex.petalPink = texture(petalSkin(true));
   const flat = canv(4, 4), q = flat.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); tex.white = texture(flat);
-  tex.marks = null;
+  tex.marks = null; tex.mirror = null;
 }
 
 /* ---------- water lilies: pads afloat in loose clusters, some in flower. They ride the water, turn a little on their
@@ -1411,9 +1416,11 @@ function newFlock(t){
   for(const [side, m] of [[1, longer], [-1, n - 1 - longer]]) for(let k = 1, a = 0, u = 0; k <= m; k++){ a += between(0.65, 1.15)*0.85; u += between(0.65, 1.25)*0.42;
     goose(-a*gap + between(-0.18, 0.18)*gap, side*u*gap + between(-0.15, 0.15)*gap); }
   // each flock at its own distance and height, held wholly below the top of the most tilted view
-  const far = between(0, 1), D = 1150 + 2100*far*far, sky = skyShowing(low);
+  const far = between(0, 1), sky = skyShowing(low);
+  const tallness = Math.max(...geese.map(g => Math.abs(g.up)))*Math.sin(SLANT) + gap*0.25 + span*0.6;      // half the V's height
+  const D = Math.max(900 + 2700*Math.pow(far, 1.3), tallness/(0.85*0.34*sky));
   const len = -Math.min(...geese.map(g => g.along)) + span*2, half = tx*D*1.08;
-  const reach = (Math.max(...geese.map(g => Math.abs(g.up)))*Math.sin(SLANT) + gap*0.25 + span*0.6)/(D*0.85);      // half the V's height, as an angle
+  const reach = tallness/(D*0.85);      // the same as an angle
   const floor = sky*0.24 + reach, roof = Math.max(floor, sky*0.94 - reach);
   flock = { geese, dir, yaw: (Math.random() < 0.5 ? -1 : 1)*between(0.22, 0.36), span, gap, born: t, from: -half, speed: (2*half + len)/(between(24, 34)*Math.sqrt(D/SKEIN_FAR)), len, half, D, haze: clamp01((D - 1150)/2100),
     high: floor + (roof - floor)*Math.random() };
@@ -1598,6 +1605,30 @@ function bubbleDraws(t, dt){
 }
 /** the moment of breaking through: the water jumps */
 function flash(b){ b.px = b.x; b.pz = b.z; if(b.r > 0.9) ringAt(b.x, b.z, performance.now()/1000, 0.3); }
+/* The geese in the water. Each point of a bird is seen where the line from the eye to its mirror image meets the surface,
+   so how far off and how high a flock is decides whether it shows on the pond, at one edge of it, or not at all.
+   The birds are painted flat on the water here; the water's shader sets them rippling. */
+const mirror = document.createElement('canvas');
+const INK = { wing: '#323e52', body: '#3c4656', belly: '#8796a8', white: '#b9c8d6', dark: '#182234' };
+function mirrorGeese(skein){
+  if(!skein) return 0;
+  const w = 1024, h = Math.max(1, Math.round(w*OZ/OX)), k = w/(2*OX), e = cam.eye;
+  if(mirror.width !== w || mirror.height !== h){ mirror.width = w; mirror.height = h; }
+  const q = mirror.getContext('2d'); q.clearRect(0, 0, w, h); let any = false;
+  const onWater = (d, i) => { const y = d[i+1]; if(y <= 0) return null; const f = e[1]/(e[1] + y), x = e[0] + (d[i] - e[0])*f, z = e[2] + (d[i+2] - e[2])*f;
+    return [(x + OX)*k, (z + OZ)*k]; };
+  for(const part in INK){ const d = skein[part], idx = d.idx, n = idx ? idx.length : d.length/8; q.fillStyle = INK[part]; q.beginPath();
+    for(let i = 0; i + 2 < n; i += 3){ const [a, b, c] = [0, 1, 2].map(j => onWater(d, 8*(idx ? idx[i+j] : i+j))); if(!a || !b || !c) continue;
+      if(Math.max(a[0], b[0], c[0]) < 0 || Math.min(a[0], b[0], c[0]) > w || Math.max(a[1], b[1], c[1]) < 0 || Math.min(a[1], b[1], c[1]) > h) continue;
+      const flip = (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0]) < 0;
+      q.moveTo(...a); q.lineTo(...(flip ? c : b)); q.lineTo(...(flip ? b : c)); q.closePath(); any = true; }
+    q.fill(); }
+  if(!any) return 0;
+  gl.activeTexture(gl.TEXTURE3); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  if(!tex.mirror) tex.mirror = texture(mirror); else { gl.bindTexture(gl.TEXTURE_2D, tex.mirror); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mirror); }
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.activeTexture(gl.TEXTURE0);
+  return 0.82;
+}
 function surfaceMarks(t){
   const q = marks.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, marks.width, marks.height);
   g = q; k = marks.width/(2*OX); cx = marks.width/2; cy = marks.height/2;
@@ -1687,16 +1718,17 @@ function render(){
   gl.uniform1f(body.u.sink, 48 - 26*cam.low); draw(stemMesh(t), tex.white, [0.30, 0.40, 0.18], 0.85 - 0.25*cam.low, 0.05); gl.uniform1f(body.u.sink, 0);
   gl.uniform1f(body.u.soft, 1); for(const q of bubbleDraws(t, dt)) draw(q.d, tex[q.kind], [1.1, 1.15, 1.2], q.alpha, 0); gl.uniform1f(body.u.soft, 0);
   surfaceMarks(t);
+  const skein = gooseMeshes(t, dt), shine = mirrorGeese(skein);
   gl.disable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   use(lid); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.uniformMatrix4fv(lid.u.vp, false, cam.vp); gl.uniform1f(lid.u.size, 3*Math.max(HW, HH)); gl.uniform2f(lid.u.half_, OX, OZ);
-  gl.uniform1f(lid.u.time, t % 1000); gl.uniform2f(lid.u.pond, PA, PB); gl.uniform1i(lid.u.caustic, 2); gl.uniform1i(lid.u.marks, 1);
+  gl.uniform1f(lid.u.time, t % 1000); gl.uniform2f(lid.u.pond, PA, PB); gl.uniform1i(lid.u.caustic, 2); gl.uniform1i(lid.u.marks, 1); gl.uniform1i(lid.u.mirror, 3); gl.uniform1f(lid.u.shine, shine);
   gl.drawArrays(gl.TRIANGLES, 0, 6); gl.depthMask(true);
   drawPads();
   // what is above the water
   gl.uniform1f(body.u.dry, 1); gl.disable(gl.BLEND);
   for(const m of frogs) if(m.y >= 0) drawFrog(m);
-  const skein = gooseMeshes(t, dt); if(skein) for(const k in skein) draw(skein[k], tex.white, GOOSE_TINT[k].map((v, i) => v + (SKY_HAZE[i] - v)*(0.12 + 0.38*flock.haze)), 1, 0.06);
+  if(skein) for(const k in skein) draw(skein[k], tex.white, GOOSE_TINT[k].map((v, i) => v + (SKY_HAZE[i] - v)*(0.12 + 0.38*flock.haze)), 1, 0.06);
   for(const m of flies){ draw(m.bod, tex.white, m.tone ? [0.78, 0.16, 0.1] : [0.08, 0.5, 0.82], 1, 0.9); draw(m.eye, tex.white, m.tone ? [0.35, 0.05, 0.03] : [0.05, 0.22, 0.28], 1, 1.2); }
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
   for(const m of flies) draw(m.wing, tex.white, [0.86, 0.93, 1.0], m.resting ? 0.5 : 0.3, 0.8);
