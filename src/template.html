@@ -32,7 +32,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <canvas id="clock" aria-hidden="true"></canvas>
 <button id="sound" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <div class="note" id="hint">Drag up or down to swoop · tap to feed</div>
-<div class="note" id="build">build 0.76 · 2026-12-31</div>
+<div class="note" id="build">build 0.77 · 2026-12-31</div>
 <div id="upd" role="alertdialog" aria-label="Update"><div><h2 id="updTitle"></h2><p id="updWhat"></p><button id="updLater">Later</button><button id="updGo" class="go">Update</button></div></div>
 <script>
 // Koi Pond. Swimming, feeding and splashes come from Sky Clock 10.39 by way of the flat build 0.3; bodies, camera and water are new.
@@ -305,8 +305,10 @@ function sprayTexture(){
   return id;
 }
 let scene = null, sceneKey = '';
+const GARDEN = 1 + Math.floor(Math.random()*1e6);      // a new garden each visit, kept while the page stays open
 function buildScene(){
-  const out = [], rnd = seeded(4471), pick = (a, b) => a + rnd()*(b - a), one = a => a[Math.floor(rnd()*a.length)];
+  let rnd = seeded(4471);      // (the stones first, always laid the same; the garden beyond them is this visit's own)
+  const out = [], pick = (a, b) => a + rnd()*(b - a), one = a => a[Math.floor(rnd()*a.length)];
   const paint = (data, colr, lit) => { const c = rgb(colr), k = pick(0.9, 1.1); for(let i = 0; i < data.length; i += 8){ const m = lit ? k*lit(data[i], data[i+1], data[i+2]) : k; out.push(data[i], data[i+1], data[i+2], data[i+3], data[i+4], data[i+5], c[0]*m, c[1]*m, c[2]*m); } };      // lit: how much light reaches that spot
   const leaves = [];
   /** one spray of leaves at p, facing n: size across, and how tall for its width */
@@ -358,6 +360,7 @@ function buildScene(){
   for(let a = 0; a < Math.PI*2;){ const s = pick(4, 11)*(rnd() < 0.08 ? 1.8 : 1), [x, z] = rim(a, 1), [x2, z2] = rim(a, 1 + s*0.5/Math.min(PA, PB));
     lump([x2, s*0.12, z2], s, s*pick(0.42, 0.7), s*pick(0.7, 1), one(['#9a968c', '#86827a', '#aaa294', '#77766f']), 0.07, 8, 5);
     const [x3, z3] = rim(a + 0.01, 1); a += 0.01*(s*1.5)/(Math.hypot(x3 - x, z3 - z) || 1); }
+  rnd = seeded(GARDEN);
   // shrubs, flower beds and tufts of grass beyond the stones (low along the near bank)
   for(let i = 0; i < 95; i++){ const a = pick(0, Math.PI*2), near = Math.sin(a) > 0.55, [x, z] = rim(a, pick(1.1, 1.24)), s = pick(7, 19)*(near ? 0.55 : 1);
     for(let j = 0; j < 3; j++) lump([x + pick(-s, s), s*0.45, z + pick(-s, s)*0.6], s*pick(0.6, 1), s*pick(0.5, 0.85), s*pick(0.6, 1), one(['#3f6e2b', '#56852f', '#6f9a3a', '#35602f']), 0.12, 8, 6, 20); }
@@ -371,7 +374,7 @@ function buildScene(){
   // so the horizon shows over them
   const was = [elev, cam]; elev = 30; const eyeY = camera().eye[1]; [elev, cam] = was;
   // the woods grow in groves: where you are decides what mostly grows there, with a stray of something else now and then
-  const grove = (x, z) => Math.sin(x*0.0061 + 1.3)*Math.sin(z*0.0047 + 0.4) + Math.sin((x + z)*0.0033 + 2);
+  const g1 = pick(0, 6.3), g2 = pick(0, 6.3), g3 = pick(0, 6.3), grove = (x, z) => Math.sin(x*0.0061 + g1)*Math.sin(z*0.0047 + g2) + Math.sin((x + z)*0.0033 + g3);
   const GREEN = ['#4b7a2c', '#5a8b31', '#3f6b28', '#7a9c38'], green = (x, z) => GREEN[Math.floor((Math.sin(x*0.009 - z*0.006) + 1)*1.99)];
   const kindAt = (x, z) => { const g = grove(x, z) + pick(-0.3, 0.3); if(rnd() < 0.12) return one(kinds);
     return g > 0.55 ? 'pine' : g < -1.05 ? (Math.sin(x*0.004 + z*0.002) > 0 ? 'cherry' : 'maple') : Math.sin(x*0.011 + z*0.008) > 0.25 ? 'lime' : 'oak'; };

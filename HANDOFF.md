@@ -202,3 +202,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.74 (test link only; public is 0.63): leaf cards no longer pitch with the camera (LEAF_UP fixed at 35°), to stop patches popping in front of/behind firs during tilt. Awaiting Marco's confirmation.
 - 0.75 (test link only; public is 0.63): spray atlas of 8 cells (leaf index), kindAt() groves and ragged far firs, breeze in LEAF_VS (foliage only).
 - 0.76 (test link only; public is 0.63): breeze about 3× stronger and quicker (0.75's was invisible to Marco). Landscape is seeded, so the same every load for a given screen shape.
+- 0.77 (test link only; public is 0.63): GARDEN random seed per load (shrubs, beds, trees, forest, groves). Stones, pond planting and the seven framing trees' places and kinds stay fixed.
