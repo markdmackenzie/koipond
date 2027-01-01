@@ -205,3 +205,4 @@ After an update (stored `koipond.lastBuild` differs) an UPDATED card with only O
 - 0.77 (test link only; public is 0.63): GARDEN random seed per load (shrubs, beds, trees, forest, groves). Stones, pond planting and the seven framing trees' places and kinds stay fixed.
 - 0.78 (test link only; public is 0.63): willow drift cut to about a fifth; cattail bins prefixed '~' get body-shader `rustle`.
 - 0.79 (test link only; public is 0.63): GUST() envelope shared by foliage and cattails: still spells between gusts.
+- 0.80 (test link only; public is 0.63): geese (newFlock/gooseMeshes), 7–12, every 90–120 s while sky shows (first one ~3 s after), anchored above the horizon at SKEIN_FAR.
